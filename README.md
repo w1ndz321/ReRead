@@ -1,45 +1,77 @@
 # ReRead · 重读
 
-[对照阅读](https://w1ndz321.github.io/paper-atlas/) · [全部论文](https://w1ndz321.github.io/paper-atlas/?status=all) · [中文解读](https://w1ndz321.github.io/paper-atlas/?status=guide)
+[对照阅读](https://w1ndz321.github.io/paper-atlas/) · [短卡示例](https://w1ndz321.github.io/paper-atlas/?status=short) · [下载空白模板](https://w1ndz321.github.io/paper-atlas/reread-starter.zip) · [使用说明](starter/README.md) · [MIT](LICENSE)
 
-点开论文，左边是原文，右边是按原文页码排好的中文 PDF。支持同步滚动、缩放和选取文字。手机默认打开中文，可切换原文或双栏。阅读位置只保存在当前浏览器。
+把读过的论文留在自己的文件夹里。第一次读，告诉 Codex 你想看什么，做一张能回到原文的短卡。想精读时，随时给同一篇补上逐页中文 PDF。下次打开，左边原文，右边译文。
 
-| 阅读标记 | 中文内容 |
-| --- | --- |
-| 全文中译 | 逐页中译，参考文献保留原始书目信息 |
-| 正文中译 | 正文和图表，部分论文另附附录提要 |
-| 逐页译注 | 每页都有中文内容，部分表格、提示词或参考文献为提要 |
-| 中文解读 | 挑选关键原文页，讲解问题、方法、实验结果与适用范围 |
+![ReRead 工作流。原文进入个人库后，可按论文类型制作短卡、逐页精译，或两者都做。每篇论文独立存放。](docs/workflow.svg)
 
-只看原文时可以连续阅读整篇论文。右上角菜单可以打开卡片、原文 PDF、中文阅读版和已有的独立译本。
+## 在自己的电脑上开始
 
-## 精选解读
+用 Codex 打开想存放论文的位置，发送下面这段话。也可以在[演示书架](https://w1ndz321.github.io/paper-atlas/)点「创建个人库」复制指令。
 
-选自已经精读、能核对原文版本和结果出处的论文。每个方向选两个可以放在一起读的问题。其余卡片与待精读的索引保留在全部论文里。
+```text
+请在当前目录新建独立的「我的论文库」文件夹，保留已有文件。
+下载 https://w1ndz321.github.io/paper-atlas/reread-starter.zip 并解压。
+按模板里的 AGENTS.md 配置环境，启动本地书架并打开。不要发布我的资料。
+```
 
-| 研究方向 | 一起读 |
-| --- | --- |
-| 科研智能体评测 | [DiscoveryBench](https://w1ndz321.github.io/paper-atlas/#paper/discoverybench/bilingual) 怎样判断结论是否相符？[ScienceAgentBench](https://w1ndz321.github.io/paper-atlas/#paper/scienceagentbench/bilingual) 怎样检查程序交付的结果？ |
-| 智能体改进 | [Reflexion](https://w1ndz321.github.io/paper-atlas/#paper/reflexion/bilingual) 如何保留失败经验？[Darwin Gödel Machine](https://w1ndz321.github.io/paper-atlas/#paper/darwin-godel-machine/bilingual) 如何把改过的工具用于下一轮？ |
-| 模型可解释性 | [ROME](https://w1ndz321.github.io/paper-atlas/#paper/rome/bilingual) 如何定位和改写事实？[思维链的忠实性](https://w1ndz321.github.io/paper-atlas/#paper/measuring-cot-faithfulness/bilingual) 如何检验一段推理是否影响答案？ |
+以后直接用 Codex 打开新建的库，附上 PDF 或论文官方链接。也可以在本地书架拖入 PDF，选好阅读方式，把生成的指令复制给 Codex。阅读和翻译由当前 Codex 会话完成，书架负责保存、检索和阅读，无需在网页填写模型密钥。
 
-## 维护
+> 先给这篇做张方法卡。重点看作者说“更准”时，用了哪些基线，计算预算是否相同。
+>
+> 给上次那篇补一份逐页中文 PDF，保留公式、图表和附录，原卡片不动。
 
-在 Codex 打开仓库，上传论文或提供官方链接，提出阅读、收录和发布要求。项目以静态文件提供阅读，无需模型密钥。使用 Python 3.11+ 和 Node.js 可在本地检查与预览。
+## 让卡片回答你的问题
+
+在书架「设置」里改库名、署名、默认阅读方式和[提示词](starter/prompts)。[通用偏好](starter/prompts/focus.md)适用于所有论文，类型模板决定卡片重点，单篇关注点优先。可以让 Codex 按主要贡献选类型，也可手动指定。
+
+| 类型 | 默认会追问什么 | 真实示例 |
+| --- | --- | --- |
+| [方法](starter/prompts/method.md) | 科学问题和已有缺口是什么？新机制为何可能有效？哪项实验支持哪条主张，还缺什么对照？ | [ROME](https://w1ndz321.github.io/paper-atlas/#paper/rome/short) |
+| [评测基准](starter/prompts/benchmark.md) | 给一道真题。模型看到什么，交付什么，怎样计分？高分能说明什么？ | [DiscoveryBench](https://w1ndz321.github.io/paper-atlas/#paper/discoverybench/short) |
+| [发现与实证](starter/prompts/discovery.md) | 效应有多大？不确定性和替代解释是什么？结论能推到哪里？ | [Many AI Analysts](https://w1ndz321.github.io/paper-atlas/#paper/many-ai-analysts/short) |
+
+点击卡片的页码回到证据。也可以跳过卡片直接[精译](starter/prompts/translation.md)。[对照阅读](https://w1ndz321.github.io/paper-atlas/#paper/many-ai-analysts/bilingual)支持同步翻页、缩放、选择文字与记住进度，手机默认中文。译文按原文物理页重排，图表和公式仍需逐页复核。
+
+## 一篇论文一个目录
+
+```text
+我的论文库/
+├── library.json                库名、整理人、默认阅读方式
+├── prompts/                    自定义阅读与翻译偏好
+└── papers/<id>/
+    ├── paper.pdf               原文
+    ├── meta.json               作者、年份、标签、来源和版本
+    ├── focus.md                只针对本篇的问题
+    ├── card.md  ·  card.json   可直接阅读的短卡与结构化数据
+    └── zh.pdf  ·  translation.json   中文 PDF 与可编辑的逐页译稿
+```
+
+同一文件重复导入会回到原记录，不同版本分开保存。个人库仅在本机提供网页，不关联演示仓库。备份整个库即可迁移。交给 Codex 阅读的内容由你的 Codex 环境处理。私密文稿请先确认使用环境适合。
+
+## 从源码创建或维护
+
+已克隆此仓库时，用 Python 3.11+ 在仓库外初始化个人库。不会复制演示论文或覆盖非空目录。
+
+```sh
+python3 scripts/create_library.py ../MyPapers --name "我的论文库" --author "小林"
+```
+
+接着按[个人库说明](starter/README.md)启动。个人库的 [Codex 工作流](starter/.agents/skills/reread/SKILL.md)与公开演示分开。模板源文件在 `starter/`，两者共用 `web/` 阅读器。公开演示的历史内容包含完整译本、正文译本、逐页译注、选页解读和文献索引，按实际覆盖范围标注。部分原文从 arXiv 加载。
+
+开发者可在仓库根目录检查并预览演示。构建会同时生成 `dist/reread-starter.zip`。
 
 ```sh
 python -m pip install -r requirements.txt
 python scripts/kb.py validate
 python scripts/kb.py render --check
-python -m unittest discover -s tests -v
-node --check web/app.js
-node --check web/locale.js
+python -m unittest discover -s tests
+node --check web/app.js && node --check web/library-ui.js && node --check web/locale.js
 python scripts/kb.py build
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-精读卡片在 `papers/`，译文短卡在 `briefs/`，待精读索引在 `reading_lists.json`。按同一论文 id 合并展示，保留已有链接。翻译正文、独立译本和原始对照关系保存在 `translations/`。
+[交互设计](docs/interaction.md) · [对照页清单](editions/manifest.json) · [原文缓存说明](pdfs/README.md)
 
-[阅读版清单](editions/manifest.json)把每一张中文页映射到原文物理页。解读源稿在 [editions/guides](editions/guides)，每节标题以原文页码开头。更新时同步替换同名 PDF，并更新清单中的来源、内容和文件摘要。构建会校验范围、页序、页数、尺寸和文件版本。只发布通过检查的阅读版。
-
-已获授权的原稿保存在 `attachments/`。从官方来源下载的原文只作[本地缓存](pdfs/README.md)，网站按版本从 arXiv 读取，需能访问该站点。阅读器随站点提供 [PDF.js 4.10.38](web/vendor/pdfjs/LICENSE)，保留 Apache 2.0 许可。
+项目代码采用 [MIT](LICENSE) 许可。[PDF.js](web/vendor/pdfjs/LICENSE) 和 [KaTeX](starter/vendor/katex/LICENSE) 保留各自许可。示例论文与图表的权利归原权利人。

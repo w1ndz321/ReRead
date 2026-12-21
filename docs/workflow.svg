@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 754" width="1400" height="754" role="img" aria-labelledby="title desc">
+  <title id="title">ReRead 个人论文库的工作流程</title>
+  <desc id="desc">导入原文后，Codex 可以按论文类型制作带证据页码的卡片，也可以逐页生成中文 PDF。两种产物能分别补做。每篇论文保存在个人目录，库名、署名、提示词和单篇关注点均可调整。</desc>
+  <defs>
+    <style>
+      text { font-family: "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; fill:#172f2a }
+      .title { font-size:32px; font-weight:650 }
+      .h { font-size:24px; font-weight:650 }
+      .label { font-size:20px; font-weight:600 }
+      .body { font-size:19px; fill:#425b54 }
+      .small { font-size:16px; fill:#556b65 }
+      .mono { font:18px Menlo,Consolas,monospace; fill:#225347 }
+      .green { fill:#116752 }
+      .wire { stroke:#317b67; stroke-width:2.5; stroke-linecap:round; fill:none }
+      .rule { stroke:#cadbd4; stroke-width:1.5; fill:none }
+      .art { fill:none; stroke:#327964; stroke-width:2.2; stroke-linejoin:round; stroke-linecap:round }
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#317b67" d="M0 0 8 4 0 8 2 4Z"/></marker>
+    <g id="page"><rect width="68" height="90" rx="3" fill="white" stroke="#81ab9e" stroke-width="2"/><path d="M10 14h43M10 23h31" class="art"/><path d="M10 35h47M10 42h47M10 49h36M10 63h47M10 70h47M10 77h32" class="rule"/></g>
+  </defs>
+  <rect width="1400" height="754" fill="#fafcfb" rx="20"/>
+  <g transform="translate(50 43)">
+    <path d="M0 2 18 8V37L0 31ZM42 2 24 8V37L42 31Z" fill="#186853"/>
+    <path d="M9 -2 27 4V31L21 34V7L9 3Z" fill="#70a897"/>
+    <text x="58" y="30" style="font:700 36px Georgia,serif">ReRead</text>
+    <path d="M223 2V36" class="rule"/>
+    <text x="252" y="30" class="title">一篇论文，一个文件夹</text>
+    <text x="1298" y="27" class="body" text-anchor="end">存到本机，随时重读</text>
+  </g>
+  <path class="rule" d="M50 112H1350"/>
+  <g transform="translate(52 158)">
+    <text class="label green">01　导入原文</text>
+    <g transform="translate(22 76)">
+      <use href="#page" x="40" y="4" transform="rotate(9 72 54)"/>
+      <use href="#page" x="8" y="16"/>
+      <rect x="0" y="67" width="59" height="28" rx="4" fill="#216d59"/>
+      <text x="29" y="87" text-anchor="middle" style="font:600 17px Arial;fill:white">PDF</text>
+    </g>
+    <text x="0" y="232" class="h">论文或链接</text>
+    <text x="0" y="270" class="body">核对版本，去重</text>
+    <text x="0" y="300" class="body">提取逐页原文</text>
+    <path class="wire" marker-end="url(#arrow)" d="M156 184H245"/>
+  </g>
+  <g transform="translate(316 158)">
+    <text class="label green">02　Codex 阅读</text>
+    <rect y="53" width="186" height="262" rx="13" fill="#e6f2ed"/>
+    <g class="art" transform="translate(66 86)">
+      <path d="M0 3Q14 0 27 9Q40 0 54 3V43Q40 39 27 48Q14 39 0 43ZM27 9V47M8 15L19 18M8 24L19 27M35 18L46 15M35 27L46 24"/>
+    </g>
+    <text x="93" y="183" class="h" text-anchor="middle">选择读法</text>
+    <text x="93" y="224" class="body" text-anchor="middle">任选一种或两种</text>
+    <text x="93" y="255" class="body" text-anchor="middle">也可稍后补做</text>
+  </g>
+  <path class="wire" d="M502 342H540Q554 342 554 328V275Q554 261 568 261H594" marker-end="url(#arrow)"/>
+  <path class="wire" d="M540 342Q554 342 554 356V422Q554 436 568 436H594" marker-end="url(#arrow)"/>
+  <circle cx="540" cy="342" r="4" fill="#317b67"/>
+  <g transform="translate(617 158)">
+    <text class="label green">03　按需生成</text>
+    <g transform="translate(0 54)">
+      <rect width="104" height="95" rx="7" fill="#fff" stroke="#81ab9e" stroke-width="2"/>
+      <path d="M15 19H64M15 33H88M15 43H72" class="art"/>
+      <path d="M15 58H90M15 68H58" class="rule"/>
+      <text x="15" y="84" style="font:600 13px Arial;fill:#14634f">p. 8</text>
+      <path d="M73 82L86 69M75 69H86V80" class="art"/>
+    </g>
+    <text x="133" y="71" class="h">短卡</text>
+    <text x="133" y="107" class="body">方法、评测基准、发现类</text>
+    <text x="133" y="138" class="body">从主张回查实验与页码</text>
+    <path d="M0 182H359" class="rule"/>
+    <g transform="translate(0 232)">
+      <rect width="51" height="82" fill="white" rx="3" stroke="#81ab9e" stroke-width="2"/>
+      <rect x="56" width="51" height="82" rx="3" fill="#e6f2ed" stroke="#81ab9e" stroke-width="2"/>
+      <text x="11" y="28" class="label">Aa</text><text x="71" y="28" class="label green">中</text>
+      <path d="M10 42h30M10 52h30M10 62h20M66 42h30M66 52h30M66 62h20" class="rule"/>
+    </g>
+    <text x="133" y="245" class="h">中英对照</text>
+    <text x="133" y="281" class="body">逐页翻译，保留图表公式</text>
+    <text x="133" y="312" class="body">原文在左，中文在右</text>
+  </g>
+  <path d="M980 261H1033" class="wire" marker-end="url(#arrow)"/>
+  <path d="M980 436H1033" class="wire" marker-end="url(#arrow)"/>
+  <g transform="translate(1056 158)">
+    <text class="label green">04　归入个人库</text>
+    <path d="M0 62Q0 53 9 53H82L102 72H283Q292 72 292 81V363Q292 374 281 374H11Q0 374 0 363Z" fill="#f1f7f4" stroke="#92b9ad" stroke-width="2"/>
+    <text x="21" y="115" class="mono" style="font-weight:bold">papers/rome/</text>
+    <path d="M34 133V336M34 158h18M34 193h18M34 228h18M34 266h18M34 301h18M34 336h18" class="rule"/>
+    <g class="mono"><text class="mono" x="61" y="164">paper.pdf</text>
+      <text class="mono" x="61" y="199">meta.json</text>
+      <text class="mono" x="61" y="234">focus.md</text>
+      <text class="mono" x="61" y="272">card.md · card.json</text>
+      <text class="mono" x="61" y="307">translation.json</text>
+      <text class="mono" x="61" y="342">zh.pdf</text></g>
+  </g>
+  <g transform="translate(50 582)">
+    <rect width="1300" height="126" rx="12" fill="#eaf2ee"/>
+    <g transform="translate(30 49)" class="art"><path d="M0 0h10M20 0h17M0 14h22M32 14h5M0 28h5M15 28h22"/><circle cx="15" r="5"/><circle cx="27" cy="14" r="5"/><circle cx="10" cy="28" r="5"/></g>
+    <text x="87" y="71" class="h green">可自定义</text>
+    <path class="rule" d="M241 26V100M555 26V100M982 26V100"/>
+    <text x="277" y="52" class="label">库名、署名、默认方式</text><text x="277" y="87" class="mono">library.json</text>
+    <text x="591" y="52" class="label">个人偏好、分类提示词、翻译要求</text><text x="591" y="87" class="mono">prompts/*.md</text>
+    <text x="1016" y="52" class="label">这一篇尤其想知道什么</text><text x="1016" y="87" class="mono">papers/rome/focus.md</text>
+  </g>
+</svg>

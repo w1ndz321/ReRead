@@ -1,0 +1,36 @@
+{
+  "summary": "给 AI 分析员同一份数据，改变它被要求采取的立场，报告支持研究假设的比例就可能发生很大变化。方法审核后仍能观察到差异。",
+  "sections": [
+    {
+      "heading": "比较保持了哪些条件",
+      "text": "同一项研究中，作者固定目标效应的定义，使不同运行的估计可以直接比较。分析员仍能自行决定如何处理数据和选择模型。",
+      "page": 5,
+      "quote": "allowing direct comparison of effect sizes across runs"
+    },
+    {
+      "heading": "先看分母",
+      "text": "正文报告共运行 4,946 次，其中 3,303 次通过方法审核，约 67%。这是一项流程合规检查，通过审核的分析也可能给出彼此不同的方向。",
+      "page": 6,
+      "quote": "Of 4,946 total runs, 3,303"
+    },
+    {
+      "heading": "这对阅读报告意味着什么",
+      "text": "只保存最后一个数值，无法还原分析员受到怎样的引导。重读时值得把原始提示词和最终结论放在一起，检查角色设定可能影响了哪些分析选择。",
+      "page": 9,
+      "quote": "the exact prompts used should be disclosed"
+    }
+  ],
+  "claims": [
+    {
+      "claim": "角色设定影响报告支持率的幅度有多大？",
+      "test": "图 2 在每个任务内比较怀疑角色和强烈寻找支持证据的角色，并区分全部运行与合规子集。",
+      "result": "作者报告两端支持率之差在 ANES 为 34 个百分点，在 METR 为 66 个百分点。",
+      "limit": "支持率只描述有多少运行报告支持假设。它没有独立判断哪个结论真实，也不能用来给模型的准确率排名。",
+      "page": 7,
+      "quote": "34 percentage points"
+    }
+  ],
+  "reviewed": true,
+  "type": "discovery",
+  "source_sha256": "07c9f12858a594d90aecea05c85e479e1736c8e24e17fb23cbbc07b148412fb7"
+}

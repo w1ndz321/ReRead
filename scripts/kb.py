@@ -279,7 +279,7 @@ def download(url):
         raise Invalid("只接受不含账号密码的 HTTP(S) 论文来源链接。")
     m = re.fullmatch(r"https?://arxiv\.org/abs/(\d{4}\.\d{4,5}(?:v\d+)?)/*", url)
     fetch_url = "https://arxiv.org/pdf/" + m.group(1) if m else url
-    request = urllib.request.Request(fetch_url, headers={"User-Agent": "PaperAtlas/1.0 (personal research library)"})
+    request = urllib.request.Request(fetch_url, headers={"User-Agent": "ReRead/1.0 (personal research library)"})
     with urllib.request.urlopen(request, timeout=60) as response:
         if not safe_url(response.url):
             raise Invalid("来源重定向到了不支持的地址。")
@@ -772,8 +772,18 @@ def build(output, root=ROOT):
     if output == root.resolve() or output.is_relative_to((root / "papers").resolve()) or root.resolve().is_relative_to(output):
         raise Invalid("构建目录不能覆盖仓库或论文数据。")
     output.mkdir(parents=True, exist_ok=True)
-    for name in ("index.html", "locale.js", "app.js", "style.css"):
+    assets = ["locale.js", "app.js", "style.css"]
+    if (root / "web/library-ui.js").is_file():
+        assets.append("library-ui.js")
+    for name in ["index.html", *assets]:
         shutil.copyfile(root / "web" / name, output / name)
+    if (root / "starter/reread.py").is_file():
+        if __name__ == "__main__" and not __package__:
+            from create_library import archive
+        else:
+            from scripts.create_library import archive
+        archive(output / "reread-starter.zip", root)
+        shutil.copyfile(root / "docs/workflow.svg", output / "workflow.svg")
     if (root / "web/vendor/pdfjs").is_dir():
         for name in ("LICENSE", "build/pdf.min.mjs", "build/pdf.worker.min.mjs"):
             vendor = Path("vendor/pdfjs") / name
@@ -781,7 +791,7 @@ def build(output, root=ROOT):
             shutil.copyfile(root / "web" / vendor, output / vendor)
     # A new data schema must not run against an older browser-cached reader.
     index = (output / "index.html").read_text(encoding="utf-8")
-    for name in ("locale.js", "app.js", "style.css"):
+    for name in assets:
         version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
         index = index.replace(f'"{name}"', f'"{name}?v={version}"')
     (output / "index.html").write_text(index, encoding="utf-8")
@@ -797,6 +807,15 @@ def build(output, root=ROOT):
     editions = read(index_file) if index_file.exists() else {}
     def build_entry(p):
         entry = dict(p)
+        sample = root / "docs/examples" / (p["id"] + ".json")
+        if sample.is_file():
+            card = read(sample)
+            if card["source_sha256"] != p["source"]["sha256"] or card.get("reviewed") is not True:
+                raise Invalid(f"{sample.name} 短卡示例与原文版本不符或未复核")
+            entry["card"] = {"summary": card["summary"], "type": card["type"]}
+            for group in ("sections", "claims"):
+                entry["card"][group] = [{k: v for k, v in item.items() if k != "quote"}
+                                        for item in card[group]]
         if edition := editions.get(p["id"]):
             pdf = "editions/" + p["id"] + ".pdf"
             (output / "editions").mkdir(exist_ok=True)

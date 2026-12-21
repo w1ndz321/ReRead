@@ -1727,3 +1727,84 @@ body.bilingual-mode { overflow: hidden; }
   .spread-scope {display:none;}
   .shelves {gap:12px;}
 }
+
+/* The hosted demo and the local reader have separate actions. */
+#get-library, #import-paper { color:var(--accent); font-weight:590; }
+.personal .sidebar { display:none; }
+.personal .brand { min-width:0; }
+.personal .brand span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:600 19px/1.4 var(--font); letter-spacing:-.4px; }
+.header-links { flex:none; }
+.personal:not(.bilingual-mode) #reader { max-width:810px; }
+.personal .reader-header .lead { margin:19px 0; }
+.personal .feedback { padding:72px 20px; }
+.personal .feedback h2 { color:var(--ink); margin:0; font-size:22px; font-weight:600; }
+.personal .feedback p { margin:7px 0 22px; }
+.personal .reader-section { padding:21px 0; margin:0; }
+.personal .reader-section h3 { font-size:19px; line-height:1.5; }
+.local-original { font-size:14px; display:inline-block; margin-top:8px; }
+.claim-evidence { display:grid; grid-template-columns:6em minmax(0,1fr); gap:10px; line-height:1.8; margin:0; }
+.claim-evidence dt { font-weight:550; color:var(--accent); }
+.claim-evidence dd { margin:0; }
+.solid {
+  display:inline-flex; align-items:center; justify-content:center; padding:9px 16px; min-height:40px; border-radius:7px;
+  font:540 14px/1.5 var(--font); border:none; background:var(--accent); color:white;
+}
+.solid:hover { background:var(--accent-hover); }
+.solid:disabled { opacity:.6; }
+#library-dialog {
+  position:fixed; background:white; color:var(--ink); width:min(526px,calc(100vw - 28px));
+  max-height:90dvh; border:none; border-radius:15px; padding:29px; box-shadow:var(--shadow-dialog);
+}
+#library-dialog::backdrop { background:#131f1b55; }
+#library-dialog h2 { margin:0 30px 20px 0; font-size:21px; font-weight:620; }
+.dialog-close { position:absolute; right:14px; top:18px; color:var(--muted); background:none; border:0; font-size:24px; width:36px; }
+.dialog-close:hover { color:var(--ink); }
+.dialog-body, .copy-block, .local-field { display:grid; gap:16px; min-width:0; }
+.dialog-body .hint { margin:0; color:#55615b; font-size:14px; line-height:1.65; overflow-wrap:anywhere; }
+.dialog-links { display:flex; gap:20px; justify-content:center; font-size:13px; margin-top:3px; }
+.dialog-body :is(select, input, textarea) {
+  width:100%; min-width:0; padding:10px 12px; font:14px/1.65 var(--font); border:1px solid #d3dcd7;
+  background:white; color:inherit; border-radius:6px;
+}
+.dialog-body textarea { resize:vertical; }
+.dialog-body :is(select,input) { height:42px; padding-block:6px; }
+.dialog-body textarea:focus { outline:2px solid var(--accent); }
+.copy-block textarea { background:#f4f7f5; border:0; padding:15px; min-height:115px; }
+.dialog-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.local-field { font-size:13px; font-weight:530; gap:5px; }
+.local-error { margin:0; font-size:14px; color:#9a321e; }
+.local-error:empty { display:none; }
+.pdf-drop { position:relative; display:grid; place-items:center; min-height:109px; border-radius:8px;
+  text-align:center; padding:16px; border:1px dashed #8eaca0; color:var(--accent);
+  background:#f6faf8; cursor:pointer; overflow-wrap:anywhere; }
+.pdf-drop:focus-within { outline:2px solid var(--accent); }
+.pdf-drop input[type=file] { opacity:0; position:absolute; inset:0; height:100%; cursor:pointer; }
+@media(max-width:610px) {
+  .header-links button,.header-links .repo { padding-inline:7px; white-space:nowrap; }
+  .masthead { gap:6px; padding-inline:10px; }
+  .masthead-left { gap:3px; }
+  #language-toggle { padding-inline:7px; }
+  #library-dialog { padding:21px; }
+  #library-dialog h2 { font-size:19px; margin-bottom:15px; }
+  .dialog-body :is(select,input,textarea) { font-size:16px; padding-inline:8px; }
+  .claim-evidence { display:block; }
+  .claim-evidence dt { margin-top:14px; }
+  .personal .brand span { font-size:17px; }
+}
+@media(max-width:480px) {
+  body:not(.personal) .repo { display:none; }
+  #get-library:lang(en) { font-size:12px; }
+}
+.paper-row .card-preview { line-height:1.7; max-width:49em; }
+@media (max-width:435px) {
+  .filter-pop summary span { display:none; }
+  .shelves { gap:14px; }
+  .shelves button { white-space:nowrap; }
+}
+@media (max-width:365px) {
+  .shelves { gap:12px; }
+  .shelves button span { display:none; }
+}
+#reader:has(.short-card) { max-width:810px; }
+.short-card .reader-section { padding:20px 0; margin:0; }
+.short-card .reader-section h3 { font-size:19px; line-height:1.5; }

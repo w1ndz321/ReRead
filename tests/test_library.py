@@ -1,0 +1,205 @@
+"""Independent library tests use a synthetic, searchable two-page PDF."""
+from io import BytesIO
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from scripts.create_library import ROOT, archive, create
+from starter.library import Library, check_card, check_translation, download, put, read
+
+TEXT = ["The baseline uses ten trials.", "The intervention uses ten trials."]
+
+
+def example_pdf():
+    writer = PdfWriter()
+    font = DictionaryObject({NameObject(k): NameObject(v) for k, v in
+                             [("/Type", "/Font"), ("/Subtype", "/Type1"), ("/BaseFont", "/Helvetica")]})
+    fonts = DictionaryObject({NameObject("/F1"): writer._add_object(font)})
+    for text in TEXT:
+        page = writer.add_blank_page(width=612, height=792)
+        page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): fonts})
+        stream = DecodedStreamObject()
+        stream.set_data(f"BT /F1 12 Tf 40 740 Td ({text}) Tj ET".encode())
+        page[NameObject("/Contents")] = writer._add_object(stream)
+    buf = BytesIO()
+    writer.write(buf)
+    return buf.getvalue()
+
+
+def card():
+    return {"reviewed": True, "summary": "比较方法时两组尝试次数相同。",
+            "sections": [{"heading": "对照", "text": "基线有十次机会。", "page": 1, "quote": TEXT[0]}],
+            "claims": [{"claim": "尝试次数相同", "test": "逐组检查", "result": "均为十次",
+                        "limit": "没有比较运行时间", "page": 2, "quote": TEXT[1]}]}
+
+
+def translation():
+    return {"reviewed": True, "pages": [
+        {"page": 1, "markdown": "基线尝试十次。", "quote": TEXT[0]},
+        {"page": 2, "markdown": "干预组尝试十次。", "quote": TEXT[1]}]}
+
+
+class PersonalLibraryTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = create(Path(temp.name) / "library", name="我的实验", author="小林")
+        self.lib = Library(self.root)
+        self.pdf = example_pdf()
+        self.pid = "example"
+        self.folder = self.root / "papers" / self.pid
+        self.draft = self.root / ".work" / self.pid
+
+    def add(self, **kwargs):
+        self.lib.add(self.pdf, "example.pdf", pid=self.pid, **kwargs)
+        self.lib.prepare(self.pid)
+
+    def test_empty_and_standalone(self):
+        self.assertEqual(self.lib.index()["papers"], [])
+        self.assertEqual(self.lib.config["name"], "我的实验")
+        self.assertEqual(self.lib.config["author"], "小林")
+        self.assertFalse((self.root / ".git").exists())
+        self.assertTrue((self.root / ".agents/skills/reread/SKILL.md").exists())
+        self.assertEqual((self.root / ".gitignore").read_text().strip(), "*")
+        with self.assertRaises(ValueError):
+            create(self.root)
+        with self.assertRaises(ValueError):
+            create(ROOT / "personal")
+        self.assertEqual(self.lib.config["name"], "我的实验")
+
+    def test_public_archive_is_empty_and_complete(self):
+        path = self.root.parent / "kit.zip"
+        archive(path)
+        with ZipFile(path) as kit:
+            names = set(kit.namelist())
+            expected = {"ReRead/" + p.relative_to(self.root).as_posix()
+                        for p in self.root.rglob("*") if p.is_file()}
+            self.assertEqual(names, expected | {"ReRead/papers/"})
+            self.assertNotIn("ReRead/.github", names)
+            self.assertIn("ReRead/web/vendor/pdfjs/build/pdf.worker.min.mjs", names)
+            self.assertIn("ReRead/vendor/katex/LICENSE", names)
+            self.assertEqual(json.loads(kit.read("ReRead/library.json"))["author"], "")
+            self.assertFalse(any(n.endswith(".pdf") or "attachments/" in n for n in names))
+
+    def test_dedup_by_content_and_frozen_source(self):
+        self.add(focus="只看对照")
+        meta, added = self.lib.add(self.pdf, "other.pdf", focus="其他关注点")
+        self.assertFalse(added)
+        self.assertEqual(meta["id"], self.pid)
+        self.assertEqual((self.folder / "focus.md").read_text(), "只看对照")
+        self.assertEqual(self.lib.validate(), 1)
+        put(self.folder / "paper.pdf", self.pdf + b"\n")
+        with self.assertRaisesRegex(ValueError, "版本"):
+            self.lib.validate()
+
+    def test_custom_type_and_paper_prompts(self):
+        prefs = self.lib.settings()
+        prefs.update(author="新署名", default_mode="both")
+        prefs["prompts"].update(focus="关注预算", method="看机制", benchmark="看评分", discovery="看不确定性",
+                                translation="保留原图")
+        self.lib.configure(prefs)
+        self.add(focus="实验三")
+        self.assertTrue((self.draft / "source.txt").exists())
+        self.assertFalse((self.draft / "instructions.md").exists())
+        for kind in ("benchmark", "method", "discovery"):
+            task = Path(self.lib.prepare(self.pid, kind=kind)).read_text()
+            self.assertIn(prefs["prompts"][kind], task)
+            self.assertIn("关注预算", task)
+            self.assertIn("保留原图", task)
+            self.assertTrue(task.strip().endswith("实验三"))
+        self.assertTrue((self.draft / "card.json").exists())
+        self.assertTrue((self.draft / "translation.json").exists())
+
+    def test_changed_prompt_needs_a_new_review(self):
+        self.add(kind="method")
+        put(self.draft / "card.json", card())
+        put(self.root / "prompts/method.md", "新问题")
+        with self.assertRaisesRegex(ValueError, "提示词"):
+            self.lib.finish(self.pid)
+        self.lib.prepare(self.pid)
+        old = read(self.draft / "card.json")
+        self.assertEqual(old["summary"], card()["summary"])
+        self.assertFalse(old["reviewed"])
+
+    def test_card_and_later_translation_keep_both_outputs(self):
+        self.add(kind="method")
+        put(self.draft / "card.json", card())
+        self.lib.finish(self.pid)
+        with self.assertRaisesRegex(ValueError, "未覆盖"):
+            self.lib.finish(self.pid)
+        original = (self.folder / "card.md").read_bytes()
+        self.assertIn("paper.pdf#page=2", original.decode())
+        self.assertIn("小林", original.decode())
+        entry = self.lib.index()["papers"][0]
+        self.assertNotIn("quote", entry["card"]["claims"][0])
+        self.assertNotIn("edition", entry)
+        self.lib.prepare(self.pid, mode="bilingual")
+        tr = translation()
+        for page in tr["pages"]:
+            page["size"] = [612, 792]
+        put(self.draft / "translation.json", tr)
+        with patch("starter.typeset.render", return_value=self.pdf):
+            self.lib.finish(self.pid)
+        self.assertEqual(original, (self.folder / "card.md").read_bytes())
+        self.assertEqual(self.lib.index()["papers"][0]["edition"]["pages"], [1, 2])
+        self.assertEqual(self.lib.validate(), 1)
+        put(self.folder / "zh.pdf", self.pdf + b"\n")
+        with self.assertRaisesRegex(ValueError, "中文 PDF"):
+            self.lib.validate()
+
+    def test_direct_translation_skips_card_and_type(self):
+        self.add(mode="bilingual")
+        self.assertFalse((self.draft / "card.json").exists())
+        self.assertEqual(len(read(self.draft / "translation.json")["pages"]), 2)
+        self.assertNotIn("科学问题", (self.draft / "instructions.md").read_text())
+        with self.assertRaises(ValueError):
+            self.lib.finish(self.pid)
+        self.assertFalse((self.folder / "zh.pdf").exists())
+
+    def test_evidence_and_claim_fields(self):
+        for changes in ({"page": 1}, {"page": 9}, {"quote": "no such sentence"}, {"limit": ""}):
+            item = card()
+            item["claims"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                check_card(item, TEXT)
+
+    def test_translation_coverage_and_language(self):
+        check_translation(translation(), TEXT)
+        for changes in ({"page": 2}, {"columns": 3}, {"quote": TEXT[1]}, {"markdown": "Only English."}):
+            item = translation()
+            item["pages"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                check_translation(item, TEXT)
+        item = translation()
+        item["pages"].pop()
+        with self.assertRaises(ValueError):
+            check_translation(item, TEXT)
+
+    def test_reject_invalid_inputs(self):
+        for bad in ("../example", "a/b", ".", "", "a" * 91):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.lib.folder(bad)
+        with self.assertRaises(ValueError):
+            download("file:///tmp/not-an-official-link.pdf")
+        with self.assertRaises(ValueError):
+            self.lib.add(b"html", "not.pdf")
+        self.assertEqual(self.lib.validate(), 0)
+
+    def test_demo_cards_match_originals(self):
+        types = set()
+        for sample in (ROOT / "docs/examples").glob("*.json"):
+            data = read(sample)
+            types.add(data["type"])
+            source = read(ROOT / "papers" / sample.name)["source"]
+            self.assertEqual(source["sha256"], data["source_sha256"])
+            self.assertTrue(data["reviewed"])
+            self.assertGreaterEqual(len(data["sections"]), 3)
+            for section in data["sections"] + data["claims"]:
+                self.assertTrue(1 <= section["page"] <= source["page_count"])
+        self.assertEqual(types, {"method", "discovery", "benchmark"})

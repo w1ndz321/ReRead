@@ -1,4 +1,12 @@
-# Paper Atlas 工作约定
+# ReRead 工作约定
+
+## 先确认工作目录
+
+用户要使用 ReRead 管理自己的论文时，从这里创建独立空库。运行 `python scripts/create_library.py ../我的论文库`，可用 --name 和 --author 指定库名和整理人。在新文件夹里依照该库的 AGENTS.md 及 .agents/skills/reread/SKILL.md 工作。已有个人库则直接进入它。用户可只要短卡、只要译本，或同时要两者。个人偏好与论文请留在个人库。维护模板时改 starter/、scripts/create_library.py 和共用的 web/，测试只用独立临时目录。
+
+## 维护公开演示库
+
+以下收录要求只适用于明确要更新此公开演示的任务。示例数据与研究主题不随个人模板分发。
 
 本仓库是用户已读论文的长期知识库。Codex 是阅读和收录入口；网页是只读检索界面。用户不需要另写笔记、填写表单或配置模型 API。
 
@@ -33,4 +41,4 @@
 
 运行 `python scripts/kb.py validate`、`python scripts/kb.py render --check`、`python -m unittest discover -s tests -v`、`python scripts/kb.py build`、`node --check web/app.js`、`node --check web/locale.js`。收录至少核查问题、方法和结果/边界的原文证据。检查阅读覆盖、具体例子与适用条件。报告卡片位置、关键结果和同步状态。
 
-修改程序时按影响运行对应测试；修改提示词和模板后，用一篇实际论文验证信息没有在压缩中丢失。代码用 Python 3.11+，网页用原生 HTML/CSS/JS，无后端和密钥。
+修改程序时按影响运行对应测试；修改提示词和模板后，用一篇实际论文验证信息没有在压缩中丢失。代码用 Python 3.11+，网页用原生 HTML/CSS/JS。公开演示为静态网页，个人库只在回环地址提供文件服务，两者都不需要在网页配置模型密钥。模板更新还需检查 `node --check web/library-ui.js` 和独立空库的导入、制卡与翻译流程。

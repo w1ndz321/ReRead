@@ -38,6 +38,9 @@
         </a>
       </div>
       <div class="header-links">
+        <button id="get-library" type="button" hidden data-i18n="创建个人库">创建个人库</button>
+        <button id="preferences" type="button" hidden>设置</button>
+        <button id="import-paper" type="button" hidden>＋ 添加论文</button>
         <button id="language-toggle" type="button" aria-label="Switch to English" lang="en">EN</button>
         <a
           id="repo-link"
@@ -65,10 +68,10 @@
             ><input
               id="search"
               type="search"
-              placeholder="按标题搜索全部论文…"
-              data-i18n-placeholder="按标题搜索全部论文…"
-              aria-label="按标题搜索全部论文"
-              data-i18n-aria="按标题搜索全部论文"
+              placeholder="搜索论文、作者或标签…"
+              data-i18n-placeholder="搜索论文、作者或标签…"
+              aria-label="搜索论文、作者或标签"
+              data-i18n-aria="搜索论文、作者或标签"
               autocomplete="off"
             /><button id="clear-search" type="button" class="clear-search" data-i18n="清空" hidden>清空</button><kbd>/</kbd>
           </form>
@@ -83,6 +86,7 @@
           <div id="list-controls" class="toolbar">
             <nav class="shelves" id="shelves">
               <button id="paired" type="button"></button>
+              <button id="quick" type="button"></button>
               <button id="all" type="button"></button>
             </nav>
             <details class="filter-pop" id="filters">
@@ -96,6 +100,7 @@
                   <option value="bilingual" data-i18n="有双语对照">有双语对照</option>
                   <option value="translated" data-i18n="中文译稿">中文译稿</option>
                   <option value="guide" data-i18n="中文解读">中文解读</option>
+                  <option value="short" data-i18n="短卡">短卡</option>
                   <option value="card" data-i18n="精读卡片">精读卡片</option>
                   <option value="brief" data-i18n="译文短卡">译文短卡</option>
                   <option value="reference" data-i18n="文献索引">文献索引</option>
@@ -120,7 +125,9 @@
         <article id="reader" hidden aria-label="论文详情" data-i18n-aria="论文详情"></article>
       </main>
     </div>
+    <dialog id="library-dialog" aria-labelledby="dialog-title"></dialog>
     <script src="locale.js" defer></script>
+    <script src="library-ui.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>

@@ -2,6 +2,8 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const typeLabels = {
+  discovery: "发现与实证",
+  auto: "自动识别",
   benchmark: "评测基准",
   method: "方法",
   framework: "框架",
@@ -378,7 +380,8 @@ function titleSearchTerms(value) {
     .replace(/[\p{P}\p{S}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
 }
 function matchesTitle(paper, terms) {
-  const title = titleSearchTerms([paper.title, paper.title_zh, paper.id, ...(paper.aliases || [])].join(" ")).join(" ");
+  const title = titleSearchTerms([paper.title, paper.title_zh, paper.id, ...(paper.aliases || []),
+    ...(paper.authors || []), ...(paper.tags || [])].join(" ")).join(" ");
   return terms.every((term) => title.includes(term));
 }
 function translationLabel(paper) {
@@ -388,6 +391,8 @@ function hasTranslation(paper) {
   return Boolean(paper.edition || paper.translation_scope || paper.has_fulltext_zh);
 }
 function matchesStatus(paper, status) {
+  if (status === "short" || (status === "card" && paper.personal)) return Boolean(paper.card);
+  if (status === "pending") return paper.personal && !paper.card && !paper.edition;
   if (status === "bilingual") return hasTranslation(paper);
   if (status === "guide") return paper.edition?.scope === "guide";
   if (status === "translated") return hasTranslation(paper) && paper.edition?.scope !== "guide";
@@ -395,6 +400,7 @@ function matchesStatus(paper, status) {
 }
 function initialStatus(state) {
   if (state.has("status")) return state.get("status") === "all" ? "" : state.get("status");
+  if (data?.config.personal) return "";
   return ["topic", "subtopic", "collection", "q", "type"].some((key) => state.has(key)) ? "" : "bilingual";
 }
 function translationNote(paper) {
@@ -425,40 +431,47 @@ function renderList() {
       ? b.year - a.year || a.title.localeCompare(b.title)
       : mode === "title"
         ? a.title.localeCompare(b.title)
-        : Number(hasTranslation(b)) - Number(hasTranslation(a)) || b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id),
+        : (data.config.personal ? 0 : Number(hasTranslation(b)) - Number(hasTranslation(a))) ||
+          b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id),
   );
   $("papers").replaceChildren();
   $("total").textContent = filtered.length + " " + t("篇");
   $("clear-search").hidden = !$("search").value;
   const paired = ["bilingual", "guide", "translated"].includes(status);
-  $("filters").classList.toggle("filtered", Boolean(type || (status && status !== "bilingual") || mode !== "added"));
+  const quick = status === "short" || (status === "card" && data.config.personal);
+  $("filters").classList.toggle("filtered", Boolean(type || (status && status !== "bilingual" && !quick) || mode !== "added"));
   $("breadcrumb").hidden = !topic && !collection;
   for (const [key, label, count, selected] of [
-    ["paired", "对照阅读", matches.filter(hasTranslation).length, paired],
-    ["all", "全部论文", matches.length, !paired],
+    ["paired", language === "en" ? "Bilingual" : "对照阅读", matches.filter(hasTranslation).length, paired],
+    ["quick", "短卡", matches.filter(p => p.card).length, quick],
+    ["all", "全部论文", matches.length, !paired && !quick],
   ]) {
     const tab = $(key);
     tab.replaceChildren(t(label), node("span", "", String(selected ? filtered.length : count)));
     tab.setAttribute("aria-pressed", String(selected));
     tab.onclick = () => {
       $("filters").open = false;
-      $("read-status").value = key === "paired" ? "bilingual" : "";
+      $("read-status").value = key === "paired" ? "bilingual" : key === "quick" ? "short" : "";
       $("type-filter").value = "";
       refreshView();
     };
   }
   $("feedback").textContent = filtered.length ? "" : t("没有匹配的论文");
+  if (data.config.personal && !data.entries.length) showEmptyLibrary();
   for (const p of filtered) {
-    const direct = hasTranslation(p);
-    const row = link("", "#paper/" + encodeURIComponent(p.id) + (direct ? "/bilingual" : ""), "paper-row");
+    const direct = hasTranslation(p) && !quick;
+    const path = direct ? "/bilingual" : quick && !p.personal ? "/short" : "";
+    const row = link("", "#paper/" + encodeURIComponent(p.id) + path, "paper-row");
     const titles = node("div", "paper-titles");
     const zh = language === "zh" && p.title_zh;
     titles.append(node("h3", "", zh || p.title));
-    if (zh || p.title_zh) titles.append(node("p", "", zh ? p.title : p.title_zh));
-    const kind = direct ? translationLabel(p)
+    if (quick) titles.append(node("p", "card-preview", p.card.summary));
+    else if (zh || p.title_zh) titles.append(node("p", "", zh ? p.title : p.title_zh));
+    const kind = quick ? t(typeLabels[p.card.type || p.paper_type]) :
+      direct ? translationLabel(p) : p.personal ? (p.card ? "阅读卡片" : "待阅读")
       : t(p.entry_kind === "reference" ? "文献索引 · 待精读" : "精读卡片");
     const meta = node("div", "row-info");
-    meta.append(node("span", "", String(p.year)), node("span", direct ? "ready" : "", kind));
+    meta.append(node("span", "", p.year ? String(p.year) : ""), node("span", direct ? "ready" : "", kind));
     row.append(titles, meta, chevronSvg());
     row.addEventListener("click", () => { savedScroll = window.scrollY; });
     $("papers").append(row);
@@ -1050,7 +1063,9 @@ function renderBilingualReader(paper, reader) {
   const english = resolvePdfUrl(paper);
   const chinese = paper.edition?.url || paper.translation_pdf;
   const download = link(t("原文 PDF") + " ↗", english, "", true);
-  menu.append(link(t("查看卡片"), "#paper/" + paper.id), download);
+  if (!paper.personal && paper.card)
+    menu.append(link(t("阅读短卡"), "#paper/" + paper.id + "/short"));
+  menu.append(link(paper.personal && !paper.card ? "论文详情" : t("查看卡片"), "#paper/" + paper.id), download);
   if (chinese) menu.append(link(t("阅读版 PDF") + " ↗", chinese, "", true));
   if (paper.translation_pdf && paper.edition)
     menu.append(link(t("原译本 PDF") + " ↗", paper.translation_pdf, "", true));
@@ -1291,6 +1306,8 @@ function renderBilingualReader(paper, reader) {
     count.textContent = "/ " + pairs.length;
     for (const [index, pair] of pairs.entries()) {
       const row = node("div", "spread");
+      const size = paper.edition?.sizes?.[pair.page-1];
+      if (size) row.style.setProperty("--paper-size", size.join(" / "));
       row.dataset.index = index;
       row.dataset.page = pair.page;
       const option = node("option","",t("原文页") + " " + pair.page);
@@ -1384,6 +1401,10 @@ function showRoute() {
     return;
   }
   document.title = paper.title + " · ReRead";
+  if (paper.personal || (paper.card && routeSub === "short")) {
+    showPersonalCard(paper, reader);
+    return;
+  }
   const head = node("header", "reader-header");
   head.append(
     node("p", "eyebrow", t(typeLabels[paper.paper_type]) + " / " + paper.year),
@@ -1398,6 +1419,7 @@ function showRoute() {
   if (paper.origin === "example")
     head.append(node("p", "example-label", t("示例论文")));
   const actions = node("div", "reader-actions");
+  if (paper.card) actions.append(link(t("阅读短卡"), "#paper/" + paper.id + "/short", "action-secondary"));
   if (hasTranslation(paper))
     actions.append(link(t(paper.has_fulltext_zh ? "双语对照全文 →" : "对照阅读 →"), "#paper/" + paper.id + "/bilingual", "action-bilingual"));
   if (paper.translation_pdf)
@@ -1519,12 +1541,17 @@ function applyLocale(nextLanguage) {
   allTypes.value = "";
   $("type-filter").replaceChildren(allTypes);
   for (const [type, label] of Object.entries(typeLabels)) {
+    if (data.config.personal && !["benchmark","method","discovery","auto"].includes(type)) continue;
+    if (!data.config.personal && ["discovery","auto"].includes(type)) continue;
     const option = node("option", "", t(label));
     option.value = type;
     $("type-filter").append(option);
   }
   $("type-filter").value = selectedType;
-  for (const paper of data.papers) paper.entry_kind = "card";
+  for (const paper of data.papers) {
+    paper.entry_kind = "card";
+    paper.personal = Boolean(data.config.personal);
+  }
   const manifest = data.reading_lists || { lists: {}, references: [] };
   const reviewedIds = new Set(data.papers.map((p) => p.id));
   const references = manifest.references.filter((p) => !reviewedIds.has(p.id)).map((ref) => {
@@ -1566,7 +1593,8 @@ async function init() {
     originalData = await response.json();
     let storage;
     try { storage = window.localStorage; } catch { /* Storage can be unavailable in private sessions. */ }
-    applyLocale(preferredLanguage(location.search, storage));
+    applyLocale(originalData.config.personal ? "zh" : preferredLanguage(location.search, storage));
+    setupLibraryUI();
     readView(params);
     $("search").value = params.get("q") || "";
     $("type-filter").value = params.get("type") || "";
@@ -1626,7 +1654,7 @@ async function init() {
     });
     document.addEventListener("keydown", (event) => {
       if (
-        event.key === "/" &&
+        event.key === "/" && !$("library-dialog").open &&
         !["INPUT", "TEXTAREA", "SELECT"].includes(
           document.activeElement.tagName,
         )
@@ -1642,7 +1670,7 @@ async function init() {
     // Fragment navigation also sends popstate. Render each route exactly once.
     window.addEventListener("popstate", () => {
       const state = new URLSearchParams(location.search);
-      applyLocale(state.get("lang") === "en" ? "en" : "zh");
+      if (!originalData.config.personal) applyLocale(state.get("lang") === "en" ? "en" : "zh");
       $("search").value = state.get("q") || "";
       readView(state);
       $("type-filter").value = state.get("type") || "";

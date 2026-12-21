@@ -2,6 +2,8 @@
 "use strict";
 let language = "zh";
 const englishUI = {
+  "短卡": "Cards", "阅读短卡": "Quick read", "实验与对照": "Experiment", "观察结果": "Result", "证据边界": "Limitations",
+  "创建个人库": "Start a library", "发现与实证": "Empirical findings", "自动识别": "Auto",
   "筛选": "Filters", "对照阅读": "Read side by side", "中文解读": "Reading guide", "中文译稿": "Translations",
   "正文中译": "Main text", "全文中译": "Full translation", "逐页译注": "Translated notes",
   "阅读版 PDF": "Chinese PDF", "原文 PDF": "Original PDF", "原译本 PDF": "Source translation PDF",
@@ -45,8 +47,8 @@ const englishUI = {
   "阅读这篇论文，按仓库规范收录并同步到 GitHub。": "Read this paper, add it to the library following the repository guidelines, and sync it to GitHub.",
   "Codex 会阅读全文、整理关键信息，并更新这里的索引。无需另外写笔记，也无需配置模型 API。": "Codex reads the full paper, writes a summary and updates this library. You can do this directly in the conversation, with no separate notes or model API setup.",
   "查看仓库说明 ↗": "Read the repository guide ↗", "关闭": "Close",
-  "按标题搜索全部论文…": "Search all papers by title…",
-  "按标题搜索全部论文": "Search all papers by title", "主题与分类目录": "Topics and categories",
+  "搜索论文、作者或标签…": "Search papers, authors or tags…",
+  "搜索论文、作者或标签": "Search papers, authors or tags", "主题与分类目录": "Topics and categories",
   "研究主题与分类维度": "Research topics and facets", "专题与兴趣探索": "Collections and interests",
   "展开或收起分类目录": "Open or close the topic menu", "论文列表": "Paper library",
   "当前位置": "Current location", "主题导读": "Topic guide", "论文详情": "Paper details",
