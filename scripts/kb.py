@@ -114,6 +114,66 @@ def records(root=ROOT):
     return [read(p) for p in sorted((root / "papers").glob("*.json"))]
 
 
+def briefs(root=ROOT):
+    """Short introductions to imported translations, separate from full-text reviews."""
+    result = []
+    for path in sorted((root / "briefs").glob("*.json")):
+        item = read(path)
+        if not isinstance(item, dict) or not slug_ok(path.stem) or item.get("id") != path.stem:
+            raise Invalid(f"{path.name}: 短卡 id 与文件名不一致")
+        result.append(item)
+    return result
+
+
+def checked_pdf(root, relative, digest, count):
+    from pypdf import PdfReader
+    path = root / relative
+    if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
+        raise Invalid(f"{relative}: PDF 不存在或超出仓库")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise Invalid(f"{relative}: PDF 哈希不一致")
+    try:
+        pages = len(PdfReader(path).pages)
+    except Exception as exc:
+        raise Invalid(f"{relative}: 无法读取 PDF") from exc
+    if type(count) is not int or pages != count or count < 1:
+        raise Invalid(f"{relative}: PDF 页数不一致")
+
+
+def check_briefs(root, items, papers, manifest, cfg):
+    ids = {p["id"] for p in papers + manifest["references"]}
+    urls = {identity(p["source"]["url"]) for p in papers if p["source"].get("url")}
+    urls.update(identity(p["source_url"]) for p in manifest["references"])
+    digests = {p["source"]["sha256"] for p in papers}
+    for b in items:
+        pid, src = b["id"], b["source"]
+        if (pid in ids or identity(src["url"]) in urls or src["sha256"] in digests):
+            raise Invalid(f"{pid}: 短卡与已有条目重复")
+        ids.add(pid)
+        urls.add(identity(src["url"]))
+        digests.add(src["sha256"])
+        fields = ("title", "one_liner", "one_liner_en", "context", "context_en")
+        if (b.get("schema_version") != 1 or b.get("paper_type") not in TYPES
+                or not all(isinstance(b.get(k), str) and b[k].strip() for k in fields)
+                or not isinstance(b.get("authors"), list) or not b["authors"]
+                or not all(isinstance(a, str) and a.strip() for a in b["authors"])
+                or type(b.get("year")) is not int or not 1900 <= b["year"] <= date.today().year + 1
+                or date.fromisoformat(b["added_at"]) > date.today()):
+            raise Invalid(f"{pid}: 短卡的双语说明或文献信息不完整")
+        if (not b["topics"] or not set(b["topics"]) <= cfg["topics"].keys()
+                or any(s not in cfg.get("subtopics", {}) for s in b["subtopics"])
+                or {cfg["subtopics"][s]["topic"] for s in b["subtopics"]} != set(b["topics"]) - {"interest-exploration"}
+                or not set(b["collections"]) <= cfg.get("collections", {}).keys()):
+            raise Invalid(f"{pid}: 短卡分类无效")
+        if (not safe_url(src["url"]) or not src["url"].startswith("https://")
+                or src.get("format") != "pdf" or src.get("attachment") != f"attachments/{pid}.pdf"):
+            raise Invalid(f"{pid}: 短卡需要官方来源和同名原文附件")
+        checked_pdf(root, src["attachment"], src["sha256"], src["page_count"])
+        if (not b.get("source_pages") or not all(type(n) is int and 1 <= n <= src["page_count"]
+                                                 for n in b["source_pages"])):
+            raise Invalid(f"{pid}: 短卡缺少有效原文页码")
+
+
 class ArticleText(HTMLParser):
     """Small extraction fallback; PDF is preferable for page-based evidence."""
     def __init__(self):
@@ -428,7 +488,7 @@ FULLTEXT_KINDS = ("prose", "figure", "references", "appendix_prompt", "math")
 
 
 def check_fulltext_translations(root, papers):
-    """Validate optional page-aligned full-text translations in translations/<id>.json."""
+    """Full translations and annotated editions cover every page. Body imports declare their extent."""
     folder = root / "translations"
     if not folder.is_dir():
         return {}
@@ -436,10 +496,10 @@ def check_fulltext_translations(root, papers):
     errors, loaded = [], {}
     for path in sorted(folder.glob("*.json")):
         doc = read(path)
-        pid = doc.get("id")
         if not isinstance(doc, dict) or doc.get("schema_version") != 1:
             errors.append(f"{path.name}: schema_version 必须为 1")
             continue
+        pid = doc.get("id")
         if path.stem != pid or pid not in by_id:
             errors.append(f"{path.name}: id 必须与已收录论文一致")
             continue
@@ -452,6 +512,17 @@ def check_fulltext_translations(root, papers):
         if doc.get("page_count") != expected_pages:
             errors.append(f"{path.name}: page_count 与论文页数不一致")
         pages = doc.get("pages")
+        scope = doc.get("scope", "full")
+        if scope not in ("body", "annotated", "full"):
+            raise Invalid(f"{pid}: 未知译文范围")
+        if scope != "full" and not all(isinstance(doc.get(k), str) and doc[k].strip() for k in ("note", "note_en")):
+            raise Invalid(f"{pid}: 需要中英文译文范围说明")
+        if scope == "body":
+            check_body_translation(root, doc, expected_pages)
+            loaded[pid] = path
+            continue
+        if "pdf_sha256" in doc:
+            raise Invalid(f"{pid}: 译稿 PDF 需要正文范围及原文页码映射")
         if not isinstance(pages, list) or len(pages) != expected_pages:
             errors.append(f"{path.name}: pages 必须完整覆盖第 1 至 {expected_pages} 页")
             continue
@@ -474,6 +545,33 @@ def check_fulltext_translations(root, papers):
     if errors:
         raise Invalid("\n".join(errors))
     return loaded
+
+
+def check_body_translation(root, doc, count):
+    pid, end, pages = doc["id"], doc.get("body_end"), doc.get("pages")
+    if type(end) is not int or not 1 <= end <= count or not isinstance(pages, list) or not pages:
+        raise Invalid(f"{pid}: 正文范围无效")
+    is_pdf = "pdf_sha256" in doc
+    if is_pdf:
+        checked_pdf(root, f"translations/{pid}.pdf", doc["pdf_sha256"], len(pages))
+    anchors = []
+    for i, item in enumerate(pages, 1):
+        pg = item["page"]
+        bounds = item.get("source_range", [pg, pg])
+        if (type(pg) is not int or not isinstance(bounds, list) or len(bounds) != 2
+                or not all(type(n) is int for n in bounds) or not 1 <= bounds[0] <= pg <= bounds[1] <= count
+                or not isinstance(item.get("label"), str) or not item["label"].strip()):
+            raise Invalid(f"{pid}: 译稿第 {i} 项原文页码或标题无效")
+        if is_pdf:
+            if "source_range" not in item or bounds[1] > end:
+                raise Invalid(f"{pid}: 译稿第 {i} 页超出正文范围")
+        elif (not isinstance(item.get("markdown"), str) or not item["markdown"].strip()
+              or (item.get("kind") != "summary" if pg > end else item.get("kind") not in FULLTEXT_KINDS)):
+            raise Invalid(f"{pid}: 译文正文或附录提要无效")
+        anchors.append(pg)
+    if (anchors != sorted(anchors) or set(n for n in anchors if n <= end) != set(range(1, end + 1))
+            or (not is_pdf and len(anchors) != len(set(anchors)))):
+        raise Invalid(f"{pid}: 译文须按顺序覆盖英文正文第 1 至 {end} 页")
 
 
 def validate(root=ROOT):
@@ -526,8 +624,13 @@ def validate(root=ROOT):
                     errors.append(f"{topic}: 问题入口必须指向本主题分类、维度或有效视图")
     if errors:
         raise Invalid("\n".join(errors))
-    check_fulltext_translations(root, papers)
-    reading_lists(root, papers, cfg)
+    manifest = reading_lists(root, papers, cfg)
+    short = briefs(root)
+    check_briefs(root, short, papers, manifest, cfg)
+    translations = check_fulltext_translations(root, papers + short)
+    for b in short:
+        if b["id"] not in translations or read(translations[b["id"]]).get("scope") != "body":
+            raise Invalid(b["id"] + ": 译文短卡必须关联正文译稿")
     return papers
 
 
@@ -631,30 +734,46 @@ def build(output, root=ROOT):
     for key in ("subtopics", "collections", "classification_rules", "topic_aliases", "topic_descriptions", "axes", "subtopic_aliases", "translations"):
         public_config[key] = cfg.get(key, [] if key == "classification_rules" else {})
     manifest = reading_lists(root, papers, cfg)
-    fulltext_files = check_fulltext_translations(root, papers)
-    built_papers = []
-    for p in sorted(papers, key=lambda p: (p["added_at"], p["id"]), reverse=True):
+    short = briefs(root)
+    translation_files = check_fulltext_translations(root, papers + short)
+    def build_entry(p):
         entry = dict(p)
-        if p["id"] in fulltext_files:
+        if p["id"] not in translation_files:
+            return entry
+        src = translation_files[p["id"]]
+        doc = read(src)
+        scope = doc.get("scope", "full")
+        entry["translation_scope"] = scope
+        if scope == "full":
             entry["has_fulltext_zh"] = True
-        built_papers.append(entry)
+        for key in ("title_zh", "aliases", "note", "note_en", "body_end"):
+            if key in doc:
+                entry[key] = doc[key]
+        tr_out = output / "translations"
+        tr_out.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, tr_out / src.name)
+        if "pdf_sha256" in doc:
+            pdf = src.with_suffix(".pdf")
+            entry["translation_pdf"] = "translations/" + pdf.name
+            shutil.copyfile(pdf, tr_out / pdf.name)
         # User-submitted PDFs are already public attachments; serve them from
         # the same Pages origin so the bilingual reader needs no CORS permission.
         attachment = p["source"].get("attachment")
-        if p["id"] in fulltext_files and attachment:
+        if attachment:
             target = output / attachment
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / attachment, target)
-    if fulltext_files:
-        tr_out = output / "translations"
-        tr_out.mkdir(parents=True, exist_ok=True)
-        for pid, src_path in fulltext_files.items():
-            shutil.copyfile(src_path, tr_out / (pid + ".json"))
-    write(output / "data.json", {"config": public_config, "papers": built_papers, "reading_lists": manifest, "sections": SECTIONS, "pending_count": len(inbox)})
+        return entry
+
+    built_papers = [build_entry(p) for p in sorted(papers, key=lambda p: (p["added_at"], p["id"]), reverse=True)]
+    write(output / "data.json", {"config": public_config, "papers": built_papers,
+          "briefs": [build_entry(b) for b in short], "reading_lists": manifest,
+          "sections": SECTIONS, "pending_count": len(inbox)})
     # Discovery indices are explicitly separate; extraction caches and drafts never enter dist.
     (output / ".nojekyll").touch()
     new_refs = [r for r in manifest["references"] if r["id"] not in {p["id"] for p in papers}]
-    print(f"已构建 {len(papers)} 篇精读卡片、{len(new_refs)} 篇文献索引，{len(inbox)} 篇待处理：{output}")
+    print(f"已构建 {len(papers)} 篇精读卡片、{len(short)} 篇译文短卡、{len(new_refs)} 篇文献索引，"
+          f"{len(translation_files)} 篇可对照阅读，{len(inbox)} 篇待处理：{output}")
 
 
 def main():
@@ -686,13 +805,13 @@ def main():
         elif args.command == "finalize":
             finalize(args)
         elif args.command == "validate":
-            print(f"校验通过：{len(validate())} 篇论文")
+            print(f"校验通过：{len(validate())} 篇精读卡片、{len(briefs())} 篇译文短卡")
         elif args.command == "render":
             render_cards(check=args.check)
         elif args.command == "build":
             build(args.output)
         elif args.command == "search":
-            for p in validate():
+            for p in validate() + briefs():
                 if args.query.casefold() in json.dumps(p, ensure_ascii=False).casefold():
                     print(f"{p['id']}\t{p['title']}\t{p['one_liner']}")
         elif args.command == "queue":

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "lean-benchmark-faults",
+  "title": "Faults in Our Formal Benchmarking: Dataset Defects and Evaluation Failures in Lean Theorem Proving",
+  "authors": [
+    "Pawan Sasanka Ammanamanchi",
+    "Siddharth Bhat",
+    "Stella Biderman"
+  ],
+  "year": 2026,
+  "paper_type": "analysis",
+  "added_at": "2026-12-21",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "subtopics": [
+    "eval-validity"
+  ],
+  "collections": [],
+  "one_liner": "Lean 内核可以确认证明满足形式化命题，但命题本身可能漏掉原题条件。作者追踪这种偏差以及评测程序的漏洞如何改变证明器得分。",
+  "one_liner_en": "A Lean proof can pass the kernel even if the formal statement lost a condition from the original problem. The authors trace how such defects and evaluation failures change prover scores.",
+  "context": "作者检查了 5 个基准及其衍生版本。静态检查在 13 个版本上报告了 4,833 条线索，其中摘要和表 4 列出 398 个有机器证明的问题。原文第 6 页写作 399，二者相差一项。修订题目后，证明器的得分可能升高，也可能降低。",
+  "context_en": "Static checks on 13 variants of five benchmarks flagged 4,833 findings. The abstract and Table 4 report 398 mechanically certified issues, while the prose on page 6 reports 399. Correcting problems can raise or lower prover scores.",
+  "source_pages": [
+    1,
+    6,
+    7,
+    8
+  ],
+  "source": {
+    "url": "https://proceedings.mlr.press/v306/ammanamanchi26a.html",
+    "sha256": "bc9b0ea101e533788247630626e5d08028291b891fdd87c6dfe94d565f1b5316",
+    "format": "pdf",
+    "page_count": 32,
+    "attachment": "attachments/lean-benchmark-faults.pdf"
+  }
+}

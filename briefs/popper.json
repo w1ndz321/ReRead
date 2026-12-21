@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "popper",
+  "title": "Automated Hypothesis Validation with Agentic Sequential Falsifications",
+  "authors": [
+    "Kexin Huang",
+    "Ying Jin",
+    "Ryan Li",
+    "Michael Y. Li",
+    "Emmanuel Candès",
+    "Jure Leskovec"
+  ],
+  "year": 2025,
+  "paper_type": "framework",
+  "added_at": "2026-12-21",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "subtopics": [
+    "eval-science-domain",
+    "eval-validity"
+  ],
+  "collections": [],
+  "one_liner": "POPPER 把自然语言假设拆成可以用数据检验的推论，让智能体依次设计证伪实验，并用序贯检验汇总每一步的证据。",
+  "one_liner_en": "POPPER turns a natural-language hypothesis into testable implications. Agents design successive falsification experiments and combine the evidence through sequential testing.",
+  "context": "每轮实验都可以参考之前的结果。要控制第一类错误，子假设与主假设的逻辑关系必须成立，每轮证据在给定历史信息后也要有效。判断实验是否相关、检验是否正确执行，仍然是使用这套方法的关键。",
+  "context_en": "Experiments can adapt to previous results. Type I error control requires a valid implication between hypotheses and conditionally valid evidence at each round. Experimental relevance and correct implementation therefore remain essential.",
+  "source_pages": [
+    1,
+    3,
+    4,
+    9
+  ],
+  "source": {
+    "url": "https://proceedings.mlr.press/v267/huang25n.html",
+    "sha256": "a3c4b3701543a84a74602ae46a624b955e201bb83baeea2c219213a0e65b4998",
+    "format": "pdf",
+    "page_count": 66,
+    "attachment": "attachments/popper.pdf"
+  }
+}

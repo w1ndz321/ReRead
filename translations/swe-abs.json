@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "swe-abs",
+  "language": "zh",
+  "scope": "body",
+  "source_sha256": "7cfd76280ff5be92d782c51dfce4ecab501bee112637940d3ed8ca9f9aa6852a",
+  "page_count": 38,
+  "title_zh": "SWE-ABS · 对抗式基准增强揭示了基于测试的评测中虚高的成功率",
+  "aliases": [
+    "SWE-Bench Verified"
+  ],
+  "note": "正文中译共 15 页，对应英文原文第 1–10 页。按译稿页脚标注的原文范围对照，附录见英文原文。",
+  "note_en": "15 translated pages cover pp. 1–10 of the original. Page ranges follow the Chinese PDF. Appendices remain in English.",
+  "pdf_sha256": "a874f61b3227e8a039f2dcbaf884abd376b7a6bbdb192f0b2055da52e7ce264f",
+  "body_end": 10,
+  "pages": [
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        1
+      ],
+      "label": "摘要与引言"
+    },
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        2
+      ],
+      "label": "测试为何会漏掉错误"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        2
+      ],
+      "label": "Django 案例与两阶段增强"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "主要贡献与相关工作"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "测试扩充与框架概览"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "第一阶段 · 覆盖率驱动的测试扩充"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        5
+      ],
+      "label": "从覆盖率到语义正确性"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        5
+      ],
+      "label": "第二阶段 · 识别并处理误判"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        5,
+        6
+      ],
+      "label": "研究问题与实验设置"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "RQ1 · SWE-Bench Verified 上的效果"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        7
+      ],
+      "label": "排名变化与跨基准泛化"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "基座模型泛化与测试质量"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        8
+      ],
+      "label": "语义错误分析与消融实验"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "两阶段的互补性与研究局限"
+    },
+    {
+      "page": 10,
+      "source_range": [
+        9,
+        10
+      ],
+      "label": "未来工作、软件与数据、影响声明"
+    }
+  ]
+}

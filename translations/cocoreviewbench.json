@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "cocoreviewbench",
+  "language": "zh",
+  "scope": "body",
+  "source_sha256": "7ae4e8747dc2171194dd096c8771c6ef3e49aaa19b0b75aba064180af108b2f4",
+  "page_count": 61,
+  "title_zh": "CoCoReviewBench · 以完整性和正确性为核心的 AI 审稿人评测基准",
+  "aliases": [
+    "AI 审稿"
+  ],
+  "note": "正文中译共 15 页，对应英文原文第 1–10 页。按译稿页脚标注的原文范围对照，附录见英文原文。",
+  "note_en": "15 translated pages cover pp. 1–10 of the original. Page ranges follow the Chinese PDF. Appendices remain in English.",
+  "pdf_sha256": "2a1c2f1817d682d427ad30691709a95ff57372075d1dabf3d9dff75af819784a",
+  "body_end": 10,
+  "pages": [
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        1
+      ],
+      "label": "摘要"
+    },
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        2
+      ],
+      "label": "引言"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "相关工作"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "相关工作与人类评审的局限"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "人类评审的局限"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        4
+      ],
+      "label": "从评审分歧到基准设计"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        4,
+        5
+      ],
+      "label": "设计原则与数据构建"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        6
+      ],
+      "label": "冲突处理与基准验证"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        6
+      ],
+      "label": "基准验证与 AI 审稿人评测"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "实验设置与评测指标"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "实验设置与主要结果"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        8
+      ],
+      "label": "主要实验结果"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "综合评审的裁决作用与分类分析"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        9,
+        9
+      ],
+      "label": "分类分析与幻觉风险"
+    },
+    {
+      "page": 10,
+      "source_range": [
+        9,
+        10
+      ],
+      "label": "结论、局限性及文后声明"
+    }
+  ]
+}

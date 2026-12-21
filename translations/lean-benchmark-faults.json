@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "lean-benchmark-faults",
+  "language": "zh",
+  "scope": "body",
+  "source_sha256": "bc9b0ea101e533788247630626e5d08028291b891fdd87c6dfe94d565f1b5316",
+  "page_count": 32,
+  "title_zh": "形式化基准评测中的问题 · Lean 定理证明中的数据集缺陷与评测失效",
+  "aliases": [
+    "Lean 形式化 基准缺陷"
+  ],
+  "note": "正文中译共 15 页，对应英文原文第 1–10 页。按译稿页脚标注的原文范围对照，附录见英文原文。",
+  "note_en": "15 translated pages cover pp. 1–10 of the original. Page ranges follow the Chinese PDF. Appendices remain in English.",
+  "pdf_sha256": "9f61ec4cbe0a09f32849346be65c2e41c5be67c15a6c30f4ce17affe8a2a4e3b",
+  "body_end": 10,
+  "pages": [
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        1
+      ],
+      "label": "摘要与引言"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        1,
+        2
+      ],
+      "label": "内核的保证与评测流程"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "形式化评测的五个步骤"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "缺陷分类与对应的修复措施"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "保真度问题 · 假设、子目标与取值域"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        4
+      ],
+      "label": "空真命题与评测漏洞"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        5
+      ],
+      "label": "版本漂移与数学定义的变化"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        5
+      ],
+      "label": "数学库、分支版本与原题错误"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        6
+      ],
+      "label": "自动检查器与静态审计"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "各版本审计结果与误报过滤"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "大语言模型辅助的语义审计"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "人工复核与证明器得分变化"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        8
+      ],
+      "label": "发布标准与基准修复工作"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "自动形式化、语义保真度与反例生成"
+    },
+    {
+      "page": 10,
+      "source_range": [
+        9,
+        10
+      ],
+      "label": "局限、结论与影响声明"
+    }
+  ]
+}

@@ -439,6 +439,8 @@ for (const q of [paper.title, 'MANY ai analysts', 'One Dataset Navigating', 'Ａ
   assert.ok(api.matchesTitle(paper, api.titleSearchTerms(q)), q);
 assert.ok(api.matchesTitle({title:'Don’t Pass@k'}, api.titleSearchTerms("Don't Pass@k")));
 assert.ok(api.matchesTitle({title:'中文论文：分析多宇宙'}, api.titleSearchTerms('分析多宇宙')));
+assert.ok(api.matchesTitle({...paper,title_zh:'多位 AI 分析员，同一份数据'}, api.titleSearchTerms('分析员')));
+assert.ok(api.matchesTitle({...paper,aliases:['POPPER']}, api.titleSearchTerms('popper')));
 assert.ok(!api.matchesTitle({...paper,one_liner:'unrelated keyword'}, api.titleSearchTerms('unrelated keyword')));
 assert.ok(api.matchesTitle(paper, api.titleSearchTerms('  ')));
 api.setView(); api.searchPapers();
@@ -746,6 +748,85 @@ assert.equal(api.getPageProgress(pane,'.page').page,2);
         bad["source_sha256"] = "0" * 64
         kb.write(self.root / "translations/example.json", bad)
         with self.assertRaises(kb.Invalid):
+            kb.validate(self.root)
+
+    def test_partial_translation_preserves_card_without_claiming_full_text(self):
+        paper = self.paper()
+        paper["source"]["page_count"] = 4
+        self.store(paper)
+        kb.render_cards(self.root)
+        doc = {"id": "example", "schema_version": 1, "language": "zh", "scope": "body",
+               "source_sha256": self.digest, "page_count": 4, "body_end": 1,
+               "note": "正文和附录提要", "note_en": "Body and appendix summary",
+               "pages": [{"page": 1, "kind": "prose", "label": "正文", "markdown": "正文中译。"},
+                         {"page": 3, "source_range": [3, 4], "kind": "summary", "label": "附录", "markdown": "附录提要。"}]}
+        path = self.root / "translations/example.json"
+        kb.write(path, doc)
+        kb.build(self.root / "dist", self.root)
+        built = kb.read(self.root / "dist/data.json")
+        self.assertEqual(built["papers"][0]["translation_scope"], "body")
+        self.assertNotIn("has_fulltext_zh", built["papers"][0])
+        self.assertEqual(built["briefs"], [])
+        for change in (lambda d: d.update(scope="full"), lambda d: d.update(body_end=2),
+                       lambda d: d.update(source_sha256="0" * 64), lambda d: d["pages"][1].update(kind="prose"),
+                       lambda d: d["pages"][1].update(source_range=[3, 5])):
+            bad = copy.deepcopy(doc)
+            change(bad)
+            kb.write(path, bad)
+            with self.assertRaises(kb.Invalid):
+                kb.validate(self.root)
+
+    def test_imported_pdf_requires_one_valid_mapping_per_translated_page(self):
+        from pypdf import PdfWriter
+        def make_pdf(folder, pages):
+            out = self.root / folder / "example.pdf"
+            out.parent.mkdir(exist_ok=True)
+            pdf = PdfWriter()
+            for _ in range(pages):
+                pdf.add_blank_page(width=500, height=700)
+            pdf.write(out)
+            return hashlib.sha256(out.read_bytes()).hexdigest()
+
+        src = make_pdf("attachments", 4)
+        zh = make_pdf("translations", 3)
+        b = {"id": "example", "schema_version": 1, "title": "An example", "authors": ["A. Author"],
+             "year": 2024, "added_at": "2024-02-01", "paper_type": "analysis", "topics": ["general-agents"],
+             "subtopics": ["evaluation"], "collections": [], "one_liner": "说明", "one_liner_en": "About",
+             "context": "要点", "context_en": "Context", "source_pages": [1, 2],
+             "source": {"url": "https://example.org/paper", "format": "pdf", "page_count": 4,
+                        "sha256": src, "attachment": "attachments/example.pdf"}}
+        self.cfg["subtopics"] = {"evaluation": {"topic": "general-agents", "label": "评测", "definition": "评测方法"}}
+        kb.write(self.root / "config.json", self.cfg)
+        kb.write(self.root / "briefs/example.json", b)
+        doc = {"id": "example", "schema_version": 1, "language": "zh", "scope": "body",
+               "source_sha256": src, "page_count": 4, "body_end": 2, "pdf_sha256": zh,
+               "note": "正文中译", "note_en": "Body translation",
+               "pages": [{"page": 1, "source_range": [1, 1], "label": "摘要"},
+                         {"page": 1, "source_range": [1, 2], "label": "引言"},
+                         {"page": 2, "source_range": [2, 2], "label": "结论"}]}
+        path = self.root / "translations/example.json"
+        kb.write(path, doc)
+        shutil.copyfile(self.root / "attachments/example.pdf", self.root / "attachments/unrelated.pdf")
+        dest = self.root / "dist"
+        kb.build(dest, self.root)
+        data = kb.read(dest / "data.json")
+        self.assertEqual(data["papers"], [])
+        self.assertEqual(data["briefs"][0]["translation_pdf"], "translations/example.pdf")
+        self.assertTrue((dest / "translations/example.pdf").exists())
+        self.assertTrue((dest / "attachments/example.pdf").exists())
+        self.assertFalse((dest / "attachments/unrelated.pdf").exists())
+        for change in (lambda d: d["pages"].pop(), lambda d: d.update(pdf_sha256="0"*64),
+                       lambda d: d["pages"][0].update(page=2), lambda d: d["pages"].reverse()):
+            bad = copy.deepcopy(doc)
+            change(bad)
+            kb.write(path, bad)
+            with self.assertRaises(kb.Invalid):
+                kb.validate(self.root)
+        kb.write(path, doc)
+        duplicate = self.paper()
+        duplicate.update(subtopics=["evaluation"], classification_reason="这是一个关于评测方法的基准。")
+        self.store(duplicate)
+        with self.assertRaisesRegex(kb.Invalid, "重复"):
             kb.validate(self.root)
 
 

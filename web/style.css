@@ -1028,6 +1028,44 @@ footer {
   margin: 10px 0;
 }
 
+.translated-title {
+  margin: -6px 0 18px;
+  color: var(--secondary);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.translation-note,
+.reading-coverage {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.reading-coverage {
+  margin: 0;
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-tonal);
+  text-align: center;
+}
+
+.reading-coverage.is-untranslated {
+  background: #fff6e6;
+  color: #814310;
+}
+
+.reading-coverage strong { margin-right: 12px; }
+
+.brief-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  font-size: 14px;
+}
+
 .reader-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1865,6 +1903,7 @@ body.bilingual-mode #reader {
   max-width: none;
   height: 100%;
   margin: 0;
+  padding-bottom: 0;
 }
 
 .bilingual-shell {
@@ -1890,6 +1929,7 @@ body.bilingual-mode #reader {
 
 .bilingual-toolbar-group {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -2056,7 +2096,7 @@ body.is-resizing-panes .bilingual-resizer::after {
 .pdf-pages {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: safe center;
   gap: 16px;
 }
 
@@ -2070,6 +2110,33 @@ body.is-resizing-panes .bilingual-resizer::after {
 
 .pdf-page canvas {
   display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bilingual-pane.is-translation.has-pdf {
+  padding: 18px 18px 40px;
+  background: #f3f5f8;
+}
+
+.tr-page.pdf-group {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pdf-group .pdf-page { margin-bottom: 18px; }
+.pdf-group .tr-page-header {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  margin-bottom: 6px;
+}
+.pdf-group .tr-page-label {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .pdf-page.is-target-flash {
@@ -2405,6 +2472,11 @@ body.is-resizing-panes .bilingual-resizer::after {
   border: 1px dashed #dce1e8;
 }
 
+.tr-module.is-table { background: #fff; border-color: #dce3ed; }
+.tr-module.is-table .tr-module-head { background: #f7f9fc; }
+.tr-module.is-table .tr-module-badge { background: #e7eef7; color: #354962; }
+.tr-module.is-table .table-wrap { margin: 0; }
+
 .tr-module.is-refs .tr-module-head {
   background: transparent;
   border-bottom: 1px solid #eceff3;
@@ -2430,8 +2502,28 @@ body.is-resizing-panes .bilingual-resizer::after {
 }
 
 @media (max-width: 959px) {
+  .bilingual-toolbar {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .bilingual-toolbar-group { gap: 4px; }
+  .bilingual-toolbar-group.is-nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: center;
+  }
+  .bilingual-toolbar-group.is-tools { margin-left: auto; }
+  .bilingual-mobile-mode { font-size: 12px; padding-inline: 4px; }
+  .bilingual-back,
+  .bilingual-ext,
+  .bilingual-toolbar .bilingual-btn {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .reading-coverage { font-size: 12px; padding: 4px 10px; }
+  .bilingual-pane.is-translation.has-pdf { padding: 8px; }
   .bilingual-title,
-  .bilingual-toolbar-group.is-tools .bilingual-btn:not(:nth-child(4)) {
+  .bilingual-toolbar-group.is-tools .bilingual-btn {
     display: none;
   }
 

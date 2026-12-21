@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "swe-abs",
+  "title": "SWE-ABS: Adversarial Benchmark Strengthening Exposes Inflated Success Rates on Test-based Benchmark",
+  "authors": [
+    "Boxi Yu",
+    "Yang Cao",
+    "Yuzhong Zhang",
+    "Liting Lin",
+    "Junjielong Xu",
+    "Zhiqing Zhong",
+    "Qinghua Xu",
+    "Guancheng Wang",
+    "Jialun Cao",
+    "Shing-Chi Cheung",
+    "Pinjia He",
+    "Lionel Briand"
+  ],
+  "year": 2026,
+  "paper_type": "method",
+  "added_at": "2026-12-21",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "subtopics": [
+    "eval-process",
+    "eval-validity"
+  ],
+  "collections": [],
+  "one_liner": "SWE-ABS 先为未覆盖的代码补测试，再构造看似合理却有错误的补丁，检查测试能否识别行为差异。",
+  "one_liner_en": "SWE-ABS adds tests for uncovered code, then uses plausible but incorrect patches to find behavior the tests fail to distinguish.",
+  "context": "在 SWE-Bench Verified 排名前 30 的智能体中，原有测试放行了 11,041 个补丁，增强测试又拒绝了其中 2,184 个（19.78%）。这是按补丁统计的复测结果，同一道题可以贡献多个补丁。",
+  "context_en": "Across the top 30 agents on SWE-Bench Verified, the stronger tests rejected 2,184 of 11,041 previously accepted patches (19.78%). The unit is a patch. Multiple patches can come from the same task.",
+  "source_pages": [
+    1,
+    4,
+    5,
+    7
+  ],
+  "source": {
+    "url": "https://proceedings.mlr.press/v306/yu26b.html",
+    "sha256": "7cfd76280ff5be92d782c51dfce4ecab501bee112637940d3ed8ca9f9aa6852a",
+    "format": "pdf",
+    "page_count": 38,
+    "attachment": "attachments/swe-abs.pdf"
+  }
+}

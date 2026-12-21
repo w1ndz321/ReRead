@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "cocoreviewbench",
+  "title": "CoCoReviewBench: A Completeness- and Correctness-Oriented Benchmark for AI Reviewers",
+  "authors": [
+    "Hexuan Deng",
+    "Xiaopeng Ke",
+    "Yichen Li",
+    "Ruina Hu",
+    "Dehao Huang",
+    "Derek F. Wong",
+    "Yue Wang",
+    "Xuebo Liu",
+    "Min Zhang"
+  ],
+  "year": 2026,
+  "paper_type": "benchmark",
+  "added_at": "2026-12-21",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "subtopics": [
+    "eval-process",
+    "eval-validity"
+  ],
+  "collections": [],
+  "one_liner": "一条 AI 审稿意见没出现在人工评审里，就该扣分吗？CoCoReviewBench 将意见按类别拆开，再用作者答辩和综合评审核查争议。",
+  "one_liner_en": "Should an AI reviewer lose credit for an issue that human reviewers missed? CoCoReviewBench separates review categories and checks disputes against rebuttals and meta-reviews.",
+  "context": "作者从 ICLR 和 NeurIPS 收集 3,900 篇论文。某一类问题缺少人工评审依据时，就跳过该项评分。对于已有的意见，再结合讨论记录筛除不可靠的参考。这样能减少把人工遗漏当成模型错误的情况，但未被讨论的问题依然可能漏掉。",
+  "context_en": "The authors collected 3,900 papers from ICLR and NeurIPS. They skip categories without human coverage and use discussion records to filter unreliable comments. This reduces penalties from missing references, though issues outside the discussion can still go undetected.",
+  "source_pages": [
+    1,
+    4,
+    5,
+    6
+  ],
+  "source": {
+    "url": "https://proceedings.mlr.press/v306/deng26j.html",
+    "sha256": "7ae4e8747dc2171194dd096c8771c6ef3e49aaa19b0b75aba064180af108b2f4",
+    "format": "pdf",
+    "page_count": 61,
+    "attachment": "attachments/cocoreviewbench.pdf"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "id": "popper",
+  "language": "zh",
+  "scope": "body",
+  "source_sha256": "a3c4b3701543a84a74602ae46a624b955e201bb83baeea2c219213a0e65b4998",
+  "page_count": 66,
+  "title_zh": "基于智能体序贯证伪的自动化假设验证",
+  "aliases": [
+    "POPPER"
+  ],
+  "note": "正文中译共 18 页，对应英文原文第 1–10 页。按译稿页脚标注的原文范围对照，附录见英文原文。",
+  "note_en": "18 translated pages cover pp. 1–10 of the original. Page ranges follow the Chinese PDF. Appendices remain in English.",
+  "pdf_sha256": "5272597e18320374b945e4c832e25bb266f6ac534c409924a60c1dac82c9cc52",
+  "body_end": 10,
+  "pages": [
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        1
+      ],
+      "label": "摘要与引言"
+    },
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        2
+      ],
+      "label": "引言"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        2
+      ],
+      "label": "序贯检验与问题定义"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "框架概览"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "框架示意与错误控制条件"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "序贯有效性与可选停止"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        5
+      ],
+      "label": "定理与智能体分工"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        5
+      ],
+      "label": "证据汇总与训练数据泄漏"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        6
+      ],
+      "label": "POPPER 的具体实现"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        5,
+        6
+      ],
+      "label": "实验设计与相关性检查"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        5,
+        7
+      ],
+      "label": "实验执行与评测设置"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "对照方法与第一类错误率"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "检验功效与人类专家比较"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "专家研究与基础模型比较"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "运行轨迹与敏感性分析"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "人工评估、失败分析与局限性"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        9,
+        9
+      ],
+      "label": "相关工作与结论"
+    },
+    {
+      "page": 10,
+      "source_range": [
+        9,
+        10
+      ],
+      "label": "致谢与影响声明"
+    }
+  ]
+}

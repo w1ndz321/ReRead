@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "id": "chemcensor",
+  "language": "zh",
+  "scope": "body",
+  "source_sha256": "f5c15a8b3448417df98bdc5debf051cb89c4dcbdf9c7d40f81299fded0d4ba73",
+  "page_count": 84,
+  "title_zh": "当一个答案还不够 · 重新审视大语言模型的单步逆合成评测基准",
+  "aliases": [
+    "ChemCensor CREED"
+  ],
+  "note": "正文中译共 17 页，对应英文原文第 1–10 页。按译稿页脚标注的原文范围对照，附录见英文原文。",
+  "note_en": "17 translated pages cover pp. 1–10 of the original. Page ranges follow the Chinese PDF. Appendices remain in English.",
+  "pdf_sha256": "b20e9fb3c58925e175d2336fe0184036fc22c76411c1d84ad431e463dc5fd54b",
+  "body_end": 10,
+  "pages": [
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        1
+      ],
+      "label": "摘要与引言"
+    },
+    {
+      "page": 1,
+      "source_range": [
+        1,
+        2
+      ],
+      "label": "逆合成评测面临的挑战"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        2
+      ],
+      "label": "主要贡献与相关工作"
+    },
+    {
+      "page": 2,
+      "source_range": [
+        2,
+        3
+      ],
+      "label": "评测方法与大语言模型"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        3
+      ],
+      "label": "传统模型与方法动机"
+    },
+    {
+      "page": 3,
+      "source_range": [
+        3,
+        4
+      ],
+      "label": "从精确匹配到化学合理性"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        4
+      ],
+      "label": "ChemCensor 的评分方法"
+    },
+    {
+      "page": 4,
+      "source_range": [
+        4,
+        5
+      ],
+      "label": "参考反应库与评测集"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        5
+      ],
+      "label": "模型评分的汇总方法"
+    },
+    {
+      "page": 5,
+      "source_range": [
+        5,
+        6
+      ],
+      "label": "CREED 数据集的构建"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        6
+      ],
+      "label": "实验与基线模型"
+    },
+    {
+      "page": 6,
+      "source_range": [
+        6,
+        7
+      ],
+      "label": "监督微调与强化学习微调"
+    },
+    {
+      "page": 7,
+      "source_range": [
+        7,
+        8
+      ],
+      "label": "评测方案"
+    },
+    {
+      "page": 8,
+      "source_range": [
+        8,
+        8
+      ],
+      "label": "主要结果与模型对比"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        8,
+        9
+      ],
+      "label": "训练数据与官能团相容性"
+    },
+    {
+      "page": 9,
+      "source_range": [
+        9,
+        9
+      ],
+      "label": "结论与公开资源"
+    },
+    {
+      "page": 10,
+      "source_range": [
+        10,
+        10
+      ],
+      "label": "影响声明与致谢"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "chemcensor",
+  "title": "When Single Answer Is Not Enough: Rethinking Single-Step Retrosynthesis Benchmarks for LLMs",
+  "authors": [
+    "Bogdan Zagribelnyy",
+    "Ivan Ilin",
+    "Maksim Kuznetsov",
+    "Nikita Bondarev",
+    "Roman Schutski",
+    "Thomas MacDougall",
+    "Rim Shayakhmetov",
+    "Zulfat Miftahutdinov",
+    "Mikolaj Mizera",
+    "Vladimir Aladinskiy",
+    "Alex Aliper",
+    "Alex Zhavoronkov"
+  ],
+  "year": 2026,
+  "paper_type": "benchmark",
+  "added_at": "2026-12-21",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "subtopics": [
+    "eval-science-domain",
+    "eval-validity"
+  ],
+  "collections": [],
+  "one_liner": "同一种产物可能有多条可行的合成路线。ChemCensor 利用已有反应记录评估候选方案的化学合理性，允许与参考答案不同的反应物组合。",
+  "one_liner_en": "A product may have multiple plausible synthesis routes. ChemCensor uses known reactions to assess proposals even when their reactants differ from the reference.",
+  "context": "作者将反应中心和官能团环境与参考反应库作比较，并用同一评分思路整理训练集 CREED。分数反映的是已有记录能在多大程度上支持候选方案。实际产率和实验可行性仍需另外验证。",
+  "context_en": "The authors compare reaction centers and functional-group environments with a reference library and use the metric to curate CREED. The score reflects support from known reactions. Experimental feasibility and yield require separate verification.",
+  "source_pages": [
+    1,
+    3,
+    4,
+    5,
+    6
+  ],
+  "source": {
+    "url": "https://proceedings.mlr.press/v306/zagribelnyy26a.html",
+    "sha256": "f5c15a8b3448417df98bdc5debf051cb89c4dcbdf9c7d40f81299fded0d4ba73",
+    "format": "pdf",
+    "page_count": 84,
+    "attachment": "attachments/chemcensor.pdf"
+  }
+}
