@@ -74,4 +74,6 @@ python -m http.server 8000 --bind 127.0.0.1 --directory dist
 
 [交互设计](docs/interaction.md) · [对照页清单](editions/manifest.json) · [原文缓存说明](pdfs/README.md)
 
+**贡献者**　[w1ndz321](https://github.com/w1ndz321) · [Codex](https://github.com/codex)（AI 助手）
+
 项目代码采用 [MIT](LICENSE) 许可。[PDF.js](web/vendor/pdfjs/LICENSE) 和 [KaTeX](starter/vendor/katex/LICENSE) 保留各自许可。示例论文与图表的权利归原权利人。
