@@ -1,0 +1,1 @@
+PDF.js 4.10.38 from the npm package [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist/v/4.10.38). The two files in `build/` and `LICENSE` are unmodified. The site serves both modules from its own origin.

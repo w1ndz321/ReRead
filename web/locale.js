@@ -2,6 +2,15 @@
 "use strict";
 let language = "zh";
 const englishUI = {
+  "筛选": "Filters", "对照阅读": "Read side by side", "中文解读": "Reading guide", "中文译稿": "Translations",
+  "正文中译": "Main text", "全文中译": "Full translation", "逐页译注": "Translated notes",
+  "阅读版 PDF": "Chinese PDF", "原文 PDF": "Original PDF", "原译本 PDF": "Source translation PDF",
+  "查看卡片": "View card", "更多操作": "More options", "原文": "Original", "中文": "Chinese",
+  "重试": "Retry", "缩小": "Zoom out", "放大": "Zoom in", "页面布局": "Page layout",
+  "原文页": "Page", "双栏": "Both", "列表": "Library", "关闭筛选": "Close filters",
+  "无法加载此页": "Page unavailable", "版本不符": "Different edition",
+  "没有匹配的论文": "No papers match this search",
+
   "展开分类": "Expand categories", "收起分类": "Collapse categories",
   "清空": "Clear", "重置筛选": "Reset filters", "整理状态": "Reading status", "全部内容": "All content",
   "精读卡片": "Full-text card", "文献索引": "Reading-list entry", "文献索引 · 待精读": "Reading-list entry · Not yet reviewed",
@@ -41,7 +50,7 @@ const englishUI = {
   "研究主题与分类维度": "Research topics and facets", "专题与兴趣探索": "Collections and interests",
   "展开或收起分类目录": "Open or close the topic menu", "论文列表": "Paper library",
   "当前位置": "Current location", "主题导读": "Topic guide", "论文详情": "Paper details",
-  "Paper Atlas 首页": "Paper Atlas home", "论文知识库": "Paper library",
+  "ReRead 首页": "ReRead home", "论文知识库": "Paper library",
   "英文翻译待补充": "English translation pending",
   "双语全文": "Bilingual full text",
   "有双语对照": "With translation",

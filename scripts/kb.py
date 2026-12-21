@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper Atlas: deterministic ingestion, evidence checks, and static publishing.
+"""ReRead: deterministic ingestion, evidence checks, and static publishing.
 
 Codex does the reading and writing. This program never calls a model or needs an API key.
 """
@@ -133,11 +133,62 @@ def checked_pdf(root, relative, digest, count):
     if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise Invalid(f"{relative}: PDF 哈希不一致")
     try:
-        pages = len(PdfReader(path).pages)
+        pages = PdfReader(path).pages
+        length = len(pages)
     except Exception as exc:
         raise Invalid(f"{relative}: 无法读取 PDF") from exc
-    if type(count) is not int or pages != count or count < 1:
+    if type(count) is not int or length != count or count < 1:
         raise Invalid(f"{relative}: PDF 页数不一致")
+    return pages
+
+
+def check_editions(root, entries, translations):
+    """Bind every Chinese page to the reviewed source version and physical page."""
+    folder = root / "editions"
+    path = folder / "manifest.json"
+    editions = read(path) if path.is_file() else {}
+    records_by_id = {paper["id"]: paper for paper in entries}
+    if not isinstance(editions, dict) or {p.stem for p in folder.glob("*.pdf")} != editions.keys():
+        raise Invalid("阅读版 PDF 与清单不一致")
+    for pid, edition in editions.items():
+        paper = records_by_id.get(pid)
+        if not paper or not isinstance(edition, dict) or not re.fullmatch(r"[a-z0-9-]+", pid):
+            raise Invalid(f"{pid}: 阅读版缺少对应论文")
+        src = paper["source"]
+        if (src.get("format") != "pdf" or edition.get("source_sha256") != src["sha256"]
+                or not isinstance(edition.get("title_zh"), str) or not edition["title_zh"].strip()):
+            raise Invalid(f"{pid}: 阅读版标题或来源版本不一致")
+        pages = edition.get("pages")
+        if (not isinstance(pages, list) or not pages
+                or any(type(n) is not int or not 1 <= n <= src["page_count"] for n in pages)
+                or pages != sorted(set(pages))):
+            raise Invalid(f"{pid}: 原文页码无效")
+        if edition.get("scope") == "guide":
+            content = folder / "guides" / (pid + ".md")
+            if pid in translations or not content.is_file():
+                raise Invalid(f"{pid}: 解读缺稿或与译本冲突")
+            guide = content.read_text(encoding="utf-8")
+            expected = [int(n) for n in re.findall(r"^## (\d+) .+", guide, re.M)]
+            if not guide.startswith("# " + edition["title_zh"] + "\n"):
+                raise Invalid(f"{pid}: 解读标题不一致")
+        else:
+            content = translations.get(pid)
+            if not content:
+                raise Invalid(f"{pid}: 缺少对应译稿")
+            doc = read(content)
+            if doc.get("scope", "full") != edition.get("scope"):
+                raise Invalid(f"{pid}: 译稿范围不一致")
+            expected = (list(range(1, doc["body_end"] + 1)) if "pdf_sha256" in doc
+                        else [item["page"] for item in doc["pages"]])
+        if expected != pages or hashlib.sha256(content.read_bytes()).hexdigest() != edition.get("content_sha256"):
+            raise Invalid(f"{pid}: 页码或内容已更新，请同步阅读版")
+        sheets = checked_pdf(root, f"editions/{pid}.pdf", edition.get("sha256"), len(pages))
+        for axis in ("width", "height"):
+            size = edition.get(axis)
+            if (type(size) not in (int, float) or not 0 < size < 10000
+                    or any(abs(float(getattr(sheet.mediabox, axis)) - size) > 1 for sheet in sheets)):
+                raise Invalid(f"{pid}: 阅读版页面尺寸不一致")
+    return editions
 
 
 def check_briefs(root, items, papers, manifest, cfg):
@@ -628,6 +679,7 @@ def validate(root=ROOT):
     short = briefs(root)
     check_briefs(root, short, papers, manifest, cfg)
     translations = check_fulltext_translations(root, papers + short)
+    check_editions(root, papers + short, translations)
     for b in short:
         if b["id"] not in translations or read(translations[b["id"]]).get("scope") != "body":
             raise Invalid(b["id"] + ": 译文短卡必须关联正文译稿")
@@ -722,6 +774,11 @@ def build(output, root=ROOT):
     output.mkdir(parents=True, exist_ok=True)
     for name in ("index.html", "locale.js", "app.js", "style.css"):
         shutil.copyfile(root / "web" / name, output / name)
+    if (root / "web/vendor/pdfjs").is_dir():
+        for name in ("LICENSE", "build/pdf.min.mjs", "build/pdf.worker.min.mjs"):
+            vendor = Path("vendor/pdfjs") / name
+            (output / vendor).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / "web" / vendor, output / vendor)
     # A new data schema must not run against an older browser-cached reader.
     index = (output / "index.html").read_text(encoding="utf-8")
     for name in ("locale.js", "app.js", "style.css"):
@@ -736,8 +793,17 @@ def build(output, root=ROOT):
     manifest = reading_lists(root, papers, cfg)
     short = briefs(root)
     translation_files = check_fulltext_translations(root, papers + short)
+    index_file = root / "editions/manifest.json"
+    editions = read(index_file) if index_file.exists() else {}
     def build_entry(p):
         entry = dict(p)
+        if edition := editions.get(p["id"]):
+            pdf = "editions/" + p["id"] + ".pdf"
+            (output / "editions").mkdir(exist_ok=True)
+            shutil.copyfile(root / pdf, output / pdf)
+            entry["edition"] = {k: edition[k] for k in ("scope", "pages", "width", "height")}
+            entry["edition"]["url"] = pdf + "?v=" + edition["sha256"][:12]
+            entry["title_zh"] = edition["title_zh"]
         if p["id"] not in translation_files:
             return entry
         src = translation_files[p["id"]]
@@ -773,7 +839,7 @@ def build(output, root=ROOT):
     (output / ".nojekyll").touch()
     new_refs = [r for r in manifest["references"] if r["id"] not in {p["id"] for p in papers}]
     print(f"已构建 {len(papers)} 篇精读卡片、{len(short)} 篇译文短卡、{len(new_refs)} 篇文献索引，"
-          f"{len(translation_files)} 篇可对照阅读，{len(inbox)} 篇待处理：{output}")
+          f"{len(translation_files.keys() | editions.keys())} 篇可对照阅读，{len(inbox)} 篇待处理：{output}")
 
 
 def main():

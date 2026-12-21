@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="按研究主题查阅论文的方法、结果和主要贡献。"
+      content="收藏论文，重读时直接打开英文原文与对应的中文译稿或解读。"
     />
     <meta name="color-scheme" content="light" />
-    <title>Paper Atlas · 已读论文库</title>
+    <title>ReRead · 重读</title>
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6.5' y='5' width='16.5' height='21' rx='3.5' transform='rotate(-10 16 16)' fill='%23c5d9f6'/%3E%3Crect x='9' y='5.5' width='17' height='21.5' rx='3.5' fill='%231956b4'/%3E%3Cpath d='M17.5 10.5c.35 3.35 1.9 4.9 5.25 5.25-3.35.35-4.9 1.9-5.25 5.25-.35-3.35-1.9-4.9-5.25-5.25 3.35-.35 4.9-1.9 5.25-5.25Z' fill='%23ffffff'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2032%2032%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20fill%3D%22%23186853%22%20d%3D%22M2%205l12%204v19L2%2024zM30%205L18%209v19l12-4z%22/%3E%3Cpath%20fill%3D%22%2370a897%22%20d%3D%22M8%202l12%204v18l-4%202V8L8%205z%22/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -24,7 +24,7 @@
           class="icon-button"
           type="button"
           aria-controls="sidebar-content"
-          aria-expanded="true"
+          aria-expanded="false"
           aria-label="展开或收起分类目录"
           data-i18n-aria="展开或收起分类目录"
         >
@@ -32,42 +32,13 @@
             <path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
         </button>
-        <a class="brand" href="./" aria-label="Paper Atlas 首页" data-i18n-aria="Paper Atlas 首页">
-          <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="atlas-mark-grad" x1="9" y1="5.5" x2="26" y2="27" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#2568d1" />
-                <stop offset="100%" stop-color="#134491" />
-              </linearGradient>
-            </defs>
-            <rect
-              x="6.5"
-              y="5"
-              width="16.5"
-              height="21"
-              rx="3.5"
-              transform="rotate(-10 16 16)"
-              fill="#c5d9f6"
-            />
-            <rect
-              x="9"
-              y="5.5"
-              width="17"
-              height="21.5"
-              rx="3.5"
-              fill="url(#atlas-mark-grad)"
-            />
-            <path
-              d="M17.5 10.5c.35 3.35 1.9 4.9 5.25 5.25-3.35.35-4.9 1.9-5.25 5.25-.35-3.35-1.9-4.9-5.25-5.25 3.35-.35 4.9-1.9 5.25-5.25Z"
-              fill="#ffffff"
-            />
-          </svg>
-          <span>Paper Atlas</span>
+        <a class="brand" href="./" aria-label="ReRead 首页" data-i18n-aria="ReRead 首页">
+          <svg class="mark" aria-hidden="true" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path fill="#186853" d="M2 5l12 4v19L2 24zM30 5L18 9v19l12-4z"/><path fill="#70a897" d="M8 2l12 4v18l-4 2V8L8 5z"/></svg>
+          <span>ReRead</span>
         </a>
       </div>
       <div class="header-links">
         <button id="language-toggle" type="button" aria-label="Switch to English" lang="en">EN</button>
-        <button id="header-help" type="button" data-i18n="使用说明">使用说明</button>
         <a
           id="repo-link"
           class="repo"
@@ -109,16 +80,22 @@
             data-i18n-aria="主题导读"
             hidden
           ></section>
-          <div id="list-controls">
-            <div class="toolbar">
-              <div class="result-summary">
-                <span id="active-label">全部论文</span>
-                <span id="total" class="total" aria-live="polite"></span>
-              </div>
+          <div id="list-controls" class="toolbar">
+            <nav class="shelves" id="shelves">
+              <button id="paired" type="button"></button>
+              <button id="all" type="button"></button>
+            </nav>
+            <details class="filter-pop" id="filters">
+              <summary>
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 6h5m4 0h7M2 14h9m4 0h3"/><circle cx="9" cy="6" r="2"/><circle cx="13" cy="14" r="2"/></svg>
+                <span data-i18n="筛选">筛选</span>
+              </summary>
               <div class="list-filters">
                 <div class="filter-field"><label for="read-status" data-i18n="整理状态">整理状态</label><select id="read-status">
                   <option value="" data-i18n="全部内容">全部内容</option>
                   <option value="bilingual" data-i18n="有双语对照">有双语对照</option>
+                  <option value="translated" data-i18n="中文译稿">中文译稿</option>
+                  <option value="guide" data-i18n="中文解读">中文解读</option>
                   <option value="card" data-i18n="精读卡片">精读卡片</option>
                   <option value="brief" data-i18n="译文短卡">译文短卡</option>
                   <option value="reference" data-i18n="文献索引">文献索引</option>
@@ -132,34 +109,17 @@
                   <option value="year" data-i18n="发表年份">发表年份</option>
                   <option value="title" data-i18n="标题排序">标题排序</option>
                 </select></div>
+                <button type="button" id="reset-filters" data-i18n="重置筛选">重置筛选</button>
               </div>
-            </div>
+            </details>
           </div>
-          <div class="list-context"><p id="reading-summary" class="reading-summary"></p><button type="button" id="reset-filters" data-i18n="重置筛选" hidden>重置筛选</button></div>
+          <p id="total" aria-live="polite" class="sr-only"></p>
           <p id="feedback" role="status" class="feedback">正在读取知识库…</p>
           <div id="papers" class="paper-list"></div>
-          <footer id="footer" data-i18n="按主题查阅论文的方法、结果与主要贡献。">按主题查阅论文的方法、结果与主要贡献。</footer>
         </section>
         <article id="reader" hidden aria-label="论文详情" data-i18n-aria="论文详情"></article>
       </main>
     </div>
-    <dialog id="help">
-      <button id="close-help" class="close" aria-label="关闭" data-i18n-aria="关闭">×</button>
-      <p class="eyebrow" data-i18n="论文收录">论文收录</p>
-      <h2 data-i18n="在 Codex 中开始。">在 Codex 中开始。</h2>
-      <p data-i18n="在 Codex 中打开这个仓库，上传 PDF 或提供论文链接，然后说：">在 Codex 中打开这个仓库，上传 PDF 或提供论文链接，然后说：</p>
-      <blockquote data-i18n="阅读这篇论文，按仓库规范收录并同步到 GitHub。">阅读这篇论文，按仓库规范收录并同步到 GitHub。</blockquote>
-      <p data-i18n="Codex 会阅读全文、整理关键信息，并更新这里的索引。无需另外写笔记，也无需配置模型 API。">
-        Codex
-        会阅读全文、整理关键信息，并更新这里的索引。无需另外写笔记，也无需配置模型
-        API。
-      </p>
-      <p>
-        <a id="readme-link" target="_blank" rel="noopener noreferrer" data-i18n="查看仓库说明 ↗"
-          >查看仓库说明 ↗</a
-        >
-      </p>
-    </dialog>
     <script src="locale.js" defer></script>
     <script src="app.js" defer></script>
   </body>

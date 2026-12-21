@@ -725,6 +725,75 @@ assert.equal(api.getPageProgress(pane,'.page').page,2);
 """
         subprocess.run(["node", "-e", program, str(kb.ROOT / "web/app.js")], text=True, capture_output=True, check=True)
 
+    def make_guide(self):
+        from pypdf import PdfWriter
+        paper = self.paper()
+        paper["source"].update(format="pdf", page_count=8)
+        self.store(paper)
+        kb.render_cards(self.root)
+        folder = self.root / "editions"
+        (folder / "guides").mkdir(parents=True)
+        text = folder / "guides/example.md"
+        text.write_text("# 解读\n\n## 2 问题\n\n例子\n\n## 7 结果\n\n分析\n")
+        writer = PdfWriter()
+        for _ in range(2):
+            writer.add_blank_page(width=612, height=792)
+        pdf = folder / "example.pdf"
+        writer.write(pdf)
+        edition = {"scope": "guide", "pages": [2, 7], "title_zh": "解读",
+                   "source_sha256": self.digest, "width": 612, "height": 792,
+                   "content_sha256": hashlib.sha256(text.read_bytes()).hexdigest(),
+                   "sha256": hashlib.sha256(pdf.read_bytes()).hexdigest()}
+        kb.write(folder / "manifest.json", {"example": edition})
+        return edition
+
+    def test_selected_pages_are_available_without_claiming_a_translation(self):
+        self.make_guide()
+        dest = self.root / "dist"
+        kb.build(dest, self.root)
+        first = kb.read(dest / "data.json")["papers"][0]
+        edition = first["edition"]
+        self.assertEqual([2, 7], edition["pages"])
+        self.assertEqual("guide", edition["scope"])
+        self.assertTrue((dest / edition["url"].split("?")[0]).is_file())
+        self.assertNotIn("has_fulltext_zh", first)
+        self.assertNotIn("translation_scope", first)
+        self.assertFalse((dest / "editions/guides").exists())
+        self.assertFalse((dest / "pdfs").exists())
+
+    def test_invalid_page_pairs_cannot_publish(self):
+        good = self.make_guide()
+        for change in ({"pages": [2, 2]}, {"pages": [7, 2]}, {"pages": [2, 9]},
+                       {"pages": [2, 8]}, {"scope": "full"}, {"width": 515},
+                       {"sha256": "f" * 64}, {"source_sha256": "f" * 64},
+                       {"content_sha256": "f" * 64}):
+            with self.subTest(change=change):
+                kb.write(self.root / "editions/manifest.json", {"example": good | change})
+                with self.assertRaises(kb.Invalid):
+                    kb.validate(self.root)
+
+    @unittest.skipUnless(shutil.which("node"), "需要 Node 验证书架筛选")
+    def test_reading_shelf_keeps_guides_separate_and_old_urls_work(self):
+        program = r"""
+const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+const source = fs.readFileSync(process.argv[1], 'utf8').replace(/\ninit\(\);\s*$/, '');
+const api = vm.runInNewContext(source + '\n;({initialStatus,matchesStatus,translationLabel})',
+  {URLSearchParams,location:{search:''},t:x=>x});
+const guide = {entry_kind:'card',edition:{scope:'guide'}};
+const tr = {entry_kind:'brief',translation_scope:'body'};
+const ref = {entry_kind:'reference'};
+const entries = [guide,tr,ref];
+for (const [query, expected] of [['',2],['?status=bilingual',2],['?status=all',3],['?q=test',3],
+  ['?topic=rsi',3],['?status=guide',1],['?status=translated',1],['?status=reference',1]]) {
+  const status = api.initialStatus(new URLSearchParams(query));
+  assert.equal(entries.filter(p=>api.matchesStatus(p,status)).length,expected,query);
+}
+assert.equal(api.translationLabel(guide),'中文解读');
+assert.equal(api.translationLabel(tr),'正文中译');
+assert.ok(!api.matchesStatus(guide,'translated'));
+"""
+        subprocess.run(["node", "-e", program, str(kb.ROOT / "web/app.js")], check=True)
+
     def test_fulltext_translation_validates_and_builds(self):
         p = self.paper()
         self.store(p)
