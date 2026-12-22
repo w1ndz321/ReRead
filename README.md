@@ -58,7 +58,7 @@
 python3 scripts/create_library.py ../MyPapers --name "我的论文库" --author "小林"
 ```
 
-接着按[个人库说明](starter/README.md)启动。个人库的 [Codex 工作流](starter/.agents/skills/reread/SKILL.md)与公开演示分开。模板源文件在 `starter/`，两者共用 `web/` 阅读器。公开演示的历史内容包含完整译本、正文译本、逐页译注、选页解读和文献索引，按实际覆盖范围标注。部分原文从 arXiv 加载。
+接着按[个人库说明](starter/README.md)启动。[个人库模板](starter/)和[公开演示](demo/)共用[网页阅读器](web/)。示例论文按篇存放在 [demo/papers/](demo/papers/)，例如 [ROME](demo/papers/rome/)。部分原文从 arXiv 加载。
 
 开发者可在仓库根目录检查并预览演示。构建会同时生成 `dist/reread-starter.zip`。
 
@@ -72,7 +72,7 @@ python scripts/kb.py build
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-[交互设计](docs/interaction.md) · [对照页清单](editions/manifest.json) · [原文缓存说明](pdfs/README.md)
+[交互设计](docs/interaction.md) · [对照页清单](demo/editions.json) · [Codex 工作流](starter/.agents/skills/reread/SKILL.md)
 
 **贡献者**　[w1ndz321](https://github.com/w1ndz321) · [Codex](https://github.com/codex)（AI 助手）
 

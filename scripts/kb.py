@@ -67,7 +67,7 @@ def safe_url(value):
 
 
 def config(root=ROOT):
-    cfg = read(root / "config.json")
+    cfg = read(root / "demo/config.json")
     if not cfg.get("research_topic") or not cfg.get("topics") or not all(slug_ok(k) and isinstance(v, str) and v for k, v in cfg["topics"].items()):
         raise Invalid("config.json 必须包含研究主题和合法的主题分类。")
     for axis in ("subtopics", "collections"):
@@ -110,19 +110,37 @@ def config(root=ROOT):
     return cfg
 
 
+def paper_dir(root, pid):
+    if not slug_ok(pid):
+        raise Invalid("论文 id 无效")
+    folder = root / "demo/papers" / pid
+    if not folder.resolve().is_relative_to(root.resolve()) or folder.is_symlink():
+        raise Invalid(f"{pid}: 论文目录无效")
+    return folder
+
+
+def paper_files(root, name):
+    return sorted((root / "demo/papers").glob(f"*/{name}"))
+
+
+def load_entries(root, name):
+    result = []
+    for path in paper_files(root, name):
+        pid = path.parent.name
+        item = read(paper_dir(root, pid) / name)
+        if not isinstance(item, dict) or item.get("id") != pid:
+            raise Invalid(f"{pid}/{name}: 目录名与 id 不符")
+        result.append(item)
+    return result
+
+
 def records(root=ROOT):
-    return [read(p) for p in sorted((root / "papers").glob("*.json"))]
+    return load_entries(root, "review.json")
 
 
 def briefs(root=ROOT):
     """Short introductions to imported translations, separate from full-text reviews."""
-    result = []
-    for path in sorted((root / "briefs").glob("*.json")):
-        item = read(path)
-        if not isinstance(item, dict) or not slug_ok(path.stem) or item.get("id") != path.stem:
-            raise Invalid(f"{path.name}: 短卡 id 与文件名不一致")
-        result.append(item)
-    return result
+    return load_entries(root, "brief.json")
 
 
 def checked_pdf(root, relative, digest, count):
@@ -144,11 +162,10 @@ def checked_pdf(root, relative, digest, count):
 
 def check_editions(root, entries, translations):
     """Bind every Chinese page to the reviewed source version and physical page."""
-    folder = root / "editions"
-    path = folder / "manifest.json"
+    path = root / "demo/editions.json"
     editions = read(path) if path.is_file() else {}
     records_by_id = {paper["id"]: paper for paper in entries}
-    if not isinstance(editions, dict) or {p.stem for p in folder.glob("*.pdf")} != editions.keys():
+    if not isinstance(editions, dict) or {p.parent.name for p in paper_files(root, "zh.pdf")} != editions.keys():
         raise Invalid("阅读版 PDF 与清单不一致")
     for pid, edition in editions.items():
         paper = records_by_id.get(pid)
@@ -164,7 +181,7 @@ def check_editions(root, entries, translations):
                 or pages != sorted(set(pages))):
             raise Invalid(f"{pid}: 原文页码无效")
         if edition.get("scope") == "guide":
-            content = folder / "guides" / (pid + ".md")
+            content = paper_dir(root, pid) / "guide.md"
             if pid in translations or not content.is_file():
                 raise Invalid(f"{pid}: 解读缺稿或与译本冲突")
             guide = content.read_text(encoding="utf-8")
@@ -182,7 +199,7 @@ def check_editions(root, entries, translations):
                         else [item["page"] for item in doc["pages"]])
         if expected != pages or hashlib.sha256(content.read_bytes()).hexdigest() != edition.get("content_sha256"):
             raise Invalid(f"{pid}: 页码或内容已更新，请同步阅读版")
-        sheets = checked_pdf(root, f"editions/{pid}.pdf", edition.get("sha256"), len(pages))
+        sheets = checked_pdf(paper_dir(root, pid), "zh.pdf", edition.get("sha256"), len(pages))
         for axis in ("width", "height"):
             size = edition.get(axis)
             if (type(size) not in (int, float) or not 0 < size < 10000
@@ -219,7 +236,7 @@ def check_briefs(root, items, papers, manifest, cfg):
         if (not safe_url(src["url"]) or not src["url"].startswith("https://")
                 or src.get("format") != "pdf" or src.get("attachment") != f"attachments/{pid}.pdf"):
             raise Invalid(f"{pid}: 短卡需要官方来源和同名原文附件")
-        checked_pdf(root, src["attachment"], src["sha256"], src["page_count"])
+        checked_pdf(paper_dir(root, pid), "paper.pdf", src["sha256"], src["page_count"])
         if (not b.get("source_pages") or not all(type(n) is int and 1 <= n <= src["page_count"]
                                                  for n in b["source_pages"])):
             raise Invalid(f"{pid}: 短卡缺少有效原文页码")
@@ -301,7 +318,8 @@ def prepare(args, root=ROOT):
         for paper in existing:
             if paper["id"] != args.id and identity(paper["source"]["url"]) == identity(args.url):
                 raise Invalid("相同论文已收录为 " + paper["id"])
-    queue_path = root / "inbox" / (args.id + ".json")
+    folder = root / ".local" / args.id
+    queue_path = folder / "task.json"
     entry = {"id": args.id, "source_url": args.url or "", "status": "awaiting_summary", "added_at": str(date.today())}
     try:
         cached_pdf = getattr(args, "cached_pdf", None)
@@ -322,15 +340,15 @@ def prepare(args, root=ROOT):
                 raise Invalid("相同文件已收录为 " + paper["id"])
         kind, pages = extract(data, content_type)
         if kind == "pdf" and not args.pdf:
-            archive = root / "pdfs" / (args.id + ".pdf")
-            archive.parent.mkdir(exist_ok=True)
+            archive = folder / "paper.pdf"
+            archive.parent.mkdir(parents=True, exist_ok=True)
             archive.write_bytes(data)
-            archive_path = root / "pdfs" / "manifest.json"
+            archive_path = root / "demo/sources.json"
             archive_manifest = read(archive_path) if archive_path.exists() else {}
             archive_url = re.sub(r"^(https?://arxiv\.org)/abs/", r"\1/pdf/", args.url)
             archive_manifest[args.id] = {"url": archive_url, "source_url": args.url,
                                          "sha256": digest, "page_count": len(pages),
-                                         "file": "pdfs/" + args.id + ".pdf", "downloaded_at": str(date.today())}
+                                         "file": archive.relative_to(root).as_posix(), "downloaded_at": str(date.today())}
             write(archive_path, archive_manifest)
     except Exception as exc:
         entry.update(status="needs_source", error=str(exc))
@@ -338,11 +356,11 @@ def prepare(args, root=ROOT):
         raise Invalid(str(exc)) from exc
     source = {"url": args.url or "", "sha256": digest, "format": kind, "page_count": len(pages), "attachment": ""}
     if args.pdf:
-        attachment = root / "attachments" / (args.id + ".pdf")
-        attachment.parent.mkdir(exist_ok=True)
+        attachment = paper_dir(root, args.id) / "paper.pdf"
+        attachment.parent.mkdir(parents=True, exist_ok=True)
         attachment.write_bytes(data)
-        source["attachment"] = attachment.relative_to(root).as_posix()
-    folder = root / ".local" / args.id
+        # This field is the stable public URL, independent of the source layout.
+        source["attachment"] = f"attachments/{args.id}.pdf"
     write(folder / "source.json", {**source, "pages": pages})
     folder.joinpath("fulltext.txt").write_text("\n\n".join(f"=== PAGE {p['page']} ===\n{p['text']}" for p in pages), encoding="utf-8")
     draft = {
@@ -360,7 +378,7 @@ def prepare(args, root=ROOT):
         draft["rsi_evidence"] = own["rsi_evidence"]
     write(folder / "draft.json", draft)
     write(queue_path, entry)
-    print(f"已提取 {len(pages)} 页。阅读 {folder / 'fulltext.txt'}，按 prompts/ 总结并填写 {folder / 'draft.json'}。")
+    print(f"已提取 {len(pages)} 页。阅读 {folder / 'fulltext.txt'}，按 demo/prompts/ 总结并填写 {folder / 'draft.json'}。")
 
 
 def check_record(p, cfg, ids, root=ROOT, source=None):
@@ -418,8 +436,12 @@ def check_record(p, cfg, ids, root=ROOT, source=None):
         src = {}
     attachment = src.get("attachment", "")
     if attachment:
-        need(bool(re.fullmatch(r"attachments/[a-z0-9-]+\.pdf", attachment)), "附件路径无效")
-        need((root / attachment).is_file() and (root / attachment).resolve().is_relative_to(root.resolve()), "附件不存在或超出仓库")
+        need(attachment == f"attachments/{p.get('id')}.pdf", "附件路径无效")
+        if slug_ok(p.get("id")):
+            original = paper_dir(root, p["id"]) / "paper.pdf"
+            need(original.is_file() and not original.is_symlink(), "附件不存在或超出论文目录")
+            if original.is_file() and not original.is_symlink():
+                need(hashlib.sha256(original.read_bytes()).hexdigest() == src.get("sha256"), "附件哈希不一致")
     need(safe_url(src.get("url", "")) or bool(attachment), "缺少原文链接或附件")
     need(not src.get("url") or safe_url(src["url"]), "来源链接无效")
     need(bool(re.fullmatch(r"[a-f0-9]{64}", src.get("sha256", ""))), "来源哈希缺失")
@@ -482,7 +504,7 @@ def check_record(p, cfg, ids, root=ROOT, source=None):
 
 def reading_lists(root, papers, cfg):
     """Source-checked discovery records are separate from full-text reviewed cards."""
-    path = root / "reading_lists.json"
+    path = root / "demo/reading_lists.json"
     if not path.exists():
         return {"schema_version": 1, "lists": {}, "references": []}
     manifest = read(path)
@@ -540,18 +562,15 @@ FULLTEXT_KINDS = ("prose", "figure", "references", "appendix_prompt", "math")
 
 def check_fulltext_translations(root, papers):
     """Full translations and annotated editions cover every page. Body imports declare their extent."""
-    folder = root / "translations"
-    if not folder.is_dir():
-        return {}
     by_id = {p["id"]: p for p in papers}
     errors, loaded = [], {}
-    for path in sorted(folder.glob("*.json")):
+    for path in paper_files(root, "translation.json"):
         doc = read(path)
         if not isinstance(doc, dict) or doc.get("schema_version") != 1:
             errors.append(f"{path.name}: schema_version 必须为 1")
             continue
         pid = doc.get("id")
-        if path.stem != pid or pid not in by_id:
+        if path.parent.name != pid or pid not in by_id:
             errors.append(f"{path.name}: id 必须与已收录论文一致")
             continue
         paper = by_id[pid]
@@ -604,7 +623,7 @@ def check_body_translation(root, doc, count):
         raise Invalid(f"{pid}: 正文范围无效")
     is_pdf = "pdf_sha256" in doc
     if is_pdf:
-        checked_pdf(root, f"translations/{pid}.pdf", doc["pdf_sha256"], len(pages))
+        checked_pdf(paper_dir(root, pid), "translation.pdf", doc["pdf_sha256"], len(pages))
     anchors = []
     for i, item in enumerate(pages, 1):
         pg = item["page"]
@@ -630,19 +649,13 @@ def validate(root=ROOT):
     papers = records(root)
     ids = {p.get("id") for p in papers}
     errors, seen = [], {}
-    for path, p in zip(sorted((root / "papers").glob("*.json")), papers):
-        if path.stem != p.get("id"):
-            errors.append(f"{path.name}: 文件名与 id 不符")
+    for p in papers:
         for error in check_record(p, cfg, ids, root):
-            errors.append(f"{path.name}: {error}")
+            errors.append(f"{p['id']}: {error}")
         key = identity(p.get("source", {}).get("url", "")) or p.get("source", {}).get("sha256")
         if key in seen:
-            errors.append(f"{path.name}: 与 {seen[key]} 重复")
+            errors.append(f"{p['id']}: 与 {seen[key]} 重复")
         seen[key] = p.get("id")
-        if p.get("source", {}).get("attachment"):
-            attachment = root / p["source"]["attachment"]
-            if attachment.is_file() and hashlib.sha256(attachment.read_bytes()).hexdigest() != p["source"]["sha256"]:
-                errors.append(f"{path.name}: 附件哈希不一致")
     for axis, guides in (("topics", cfg.get("topic_guides", {})), ("collections", cfg.get("collections", {}))):
         if not isinstance(guides, dict):
             errors.append("导读必须是按入口组织的对象")
@@ -687,7 +700,7 @@ def validate(root=ROOT):
 
 
 def markdown(p, cfg):
-    src = p["source"]["url"] or "../" + p["source"]["attachment"]
+    src = p["source"]["url"] or "paper.pdf"
     out = [f"# {p['title']}", "", p["one_liner"], "", f"- 作者：{', '.join(p['authors'])}",
            f"- 年份：{p['year']} · 类型：{p['paper_type']}", f"- 主题：{' / '.join(cfg['topics'][x] for x in p['topics'])}",
            f"- [原文]({src}) · 收录：{p['added_at']} · 更新：{p['updated_at']}", ""]
@@ -708,7 +721,7 @@ def markdown(p, cfg):
     for e in p["evidence"]:
         out.extend([f"### {e['id']} · {e['locator']} · 来源页 {e['page']}", "", "> " + e["quote"].replace("\n", " "), ""])
     out.extend(["## 相关论文", ""])
-    out.extend(f"- [{r['id']}]({r['id']}.md)：{r['reason']}" for r in p["related"])
+    out.extend(f"- [{r['id']}](../{r['id']}/README.md)：{r['reason']}" for r in p["related"])
     if not p["related"]:
         out.append("暂无明确关联的已收录论文。")
     return "\n".join(out) + "\n"
@@ -716,20 +729,14 @@ def markdown(p, cfg):
 
 def render_cards(root=ROOT, check=False):
     cfg = config(root)
-    papers = validate(root)
-    expected = {p["id"] + ".md": markdown(p, cfg) for p in papers}
-    folder = root / "cards"
-    folder.mkdir(exist_ok=True)
-    if check:
-        actual = {p.name: p.read_text(encoding="utf-8") for p in folder.glob("*.md")}
-        if actual != expected:
-            raise Invalid("cards/ 与 papers/ 不一致。请运行 python scripts/kb.py render。")
-    else:
-        for path in folder.glob("*.md"):
-            if path.name not in expected:
-                path.unlink()
-        for name, value in expected.items():
-            folder.joinpath(name).write_text(value, encoding="utf-8")
+    for p in validate(root):
+        path = paper_dir(root, p["id"]) / "README.md"
+        expected = markdown(p, cfg)
+        if check:
+            if not path.is_file() or path.read_text(encoding="utf-8") != expected:
+                raise Invalid(f"{p['id']}: 精读卡片未同步。请运行 python scripts/kb.py render。")
+        else:
+            path.write_text(expected, encoding="utf-8")
 
 
 def finalize(args, root=ROOT):
@@ -737,7 +744,7 @@ def finalize(args, root=ROOT):
     p = read(args.draft)
     if not slug_ok(p.get("id")):
         raise Invalid("草稿 id 无效")
-    target = root / "papers" / (p["id"] + ".json")
+    target = paper_dir(root, p["id"]) / "review.json"
     if target.exists() and not args.update:
         raise Invalid("已有卡片不能直接覆盖。修订请使用 --update。")
     source_path = root / ".local" / p["id"] / "source.json"
@@ -757,10 +764,24 @@ def finalize(args, root=ROOT):
     p["review"]["evidence_verified_sha256"] = source["sha256"]
     write(target, p)
     render_cards(root)
-    queue_path = root / "inbox" / (p["id"] + ".json")
-    if queue_path.exists():
-        queue_path.unlink()
+    (source_path.parent / "task.json").unlink(missing_ok=True)
     print("已完成原文摘录核验并收录：" + p["id"])
+
+
+def unread(manifest, papers):
+    reviewed = {p["id"] for p in papers}
+    return [ref for ref in manifest["references"] if ref["id"] not in reviewed]
+
+
+def pending(root=ROOT):
+    """Derive the queue from the reading list. Local attempts override the default status."""
+    papers = records(root)
+    refs = unread(reading_lists(root, papers, config(root)), papers)
+    tasks = {r["id"]: {"id": r["id"], "source_url": r["source_url"],
+                       "status": "awaiting_summary", "added_at": r["verified_at"]} for r in refs}
+    for path in (root / ".local").glob("*/task.json"):
+        tasks[path.parent.name] = read(path)
+    return [tasks[key] for key in sorted(tasks)]
 
 
 def build(output, root=ROOT):
@@ -769,7 +790,7 @@ def build(output, root=ROOT):
     cfg = config(root)
     output = Path(output).resolve()
     # Never delete a user-selected directory; only overwrite our own named build files.
-    if output == root.resolve() or output.is_relative_to((root / "papers").resolve()) or root.resolve().is_relative_to(output):
+    if root.resolve().is_relative_to(output) or output.is_relative_to((root / "demo").resolve()):
         raise Invalid("构建目录不能覆盖仓库或论文数据。")
     output.mkdir(parents=True, exist_ok=True)
     assets = ["locale.js", "app.js", "style.css"]
@@ -795,7 +816,6 @@ def build(output, root=ROOT):
         version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
         index = index.replace(f'"{name}"', f'"{name}?v={version}"')
     (output / "index.html").write_text(index, encoding="utf-8")
-    inbox = [read(p) for p in sorted((root / "inbox").glob("*.json"))]
     public_config = {k: cfg[k] for k in ("name", "research_topic", "description", "topics", "repository_url")}
     public_config["topic_guides"] = cfg.get("topic_guides", {})
     for key in ("subtopics", "collections", "classification_rules", "topic_aliases", "topic_descriptions", "axes", "subtopic_aliases", "translations"):
@@ -803,15 +823,16 @@ def build(output, root=ROOT):
     manifest = reading_lists(root, papers, cfg)
     short = briefs(root)
     translation_files = check_fulltext_translations(root, papers + short)
-    index_file = root / "editions/manifest.json"
+    index_file = root / "demo/editions.json"
     editions = read(index_file) if index_file.exists() else {}
     def build_entry(p):
         entry = dict(p)
-        sample = root / "docs/examples" / (p["id"] + ".json")
+        folder = paper_dir(root, p["id"])
+        sample = folder / "card.json"
         if sample.is_file():
             card = read(sample)
             if card["source_sha256"] != p["source"]["sha256"] or card.get("reviewed") is not True:
-                raise Invalid(f"{sample.name} 短卡示例与原文版本不符或未复核")
+                raise Invalid(f"{p['id']} 短卡示例与原文版本不符或未复核")
             entry["card"] = {"summary": card["summary"], "type": card["type"]}
             for group in ("sections", "claims"):
                 entry["card"][group] = [{k: v for k, v in item.items() if k != "quote"}
@@ -819,10 +840,16 @@ def build(output, root=ROOT):
         if edition := editions.get(p["id"]):
             pdf = "editions/" + p["id"] + ".pdf"
             (output / "editions").mkdir(exist_ok=True)
-            shutil.copyfile(root / pdf, output / pdf)
+            shutil.copyfile(folder / "zh.pdf", output / pdf)
             entry["edition"] = {k: edition[k] for k in ("scope", "pages", "width", "height")}
             entry["edition"]["url"] = pdf + "?v=" + edition["sha256"][:12]
             entry["title_zh"] = edition["title_zh"]
+        # Keep existing Pages links independent of the per-paper source tree.
+        attachment = p["source"].get("attachment")
+        if attachment:
+            target = output / attachment
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(folder / "paper.pdf", target)
         if p["id"] not in translation_files:
             return entry
         src = translation_files[p["id"]]
@@ -836,29 +863,21 @@ def build(output, root=ROOT):
                 entry[key] = doc[key]
         tr_out = output / "translations"
         tr_out.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, tr_out / src.name)
+        shutil.copyfile(src, tr_out / (p["id"] + ".json"))
         if "pdf_sha256" in doc:
-            pdf = src.with_suffix(".pdf")
-            entry["translation_pdf"] = "translations/" + pdf.name
-            shutil.copyfile(pdf, tr_out / pdf.name)
-        # User-submitted PDFs are already public attachments; serve them from
-        # the same Pages origin so the bilingual reader needs no CORS permission.
-        attachment = p["source"].get("attachment")
-        if attachment:
-            target = output / attachment
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(root / attachment, target)
+            entry["translation_pdf"] = "translations/" + p["id"] + ".pdf"
+            shutil.copyfile(folder / "translation.pdf", output / entry["translation_pdf"])
         return entry
 
     built_papers = [build_entry(p) for p in sorted(papers, key=lambda p: (p["added_at"], p["id"]), reverse=True)]
+    new_refs = unread(manifest, papers)
     write(output / "data.json", {"config": public_config, "papers": built_papers,
           "briefs": [build_entry(b) for b in short], "reading_lists": manifest,
-          "sections": SECTIONS, "pending_count": len(inbox)})
+          "sections": SECTIONS, "pending_count": len(new_refs)})
     # Discovery indices are explicitly separate; extraction caches and drafts never enter dist.
     (output / ".nojekyll").touch()
-    new_refs = [r for r in manifest["references"] if r["id"] not in {p["id"] for p in papers}]
     print(f"已构建 {len(papers)} 篇精读卡片、{len(short)} 篇译文短卡、{len(new_refs)} 篇文献索引，"
-          f"{len(translation_files.keys() | editions.keys())} 篇可对照阅读，{len(inbox)} 篇待处理：{output}")
+          f"{len(translation_files.keys() | editions.keys())} 篇可对照阅读：{output}")
 
 
 def main():
@@ -900,8 +919,7 @@ def main():
                 if args.query.casefold() in json.dumps(p, ensure_ascii=False).casefold():
                     print(f"{p['id']}\t{p['title']}\t{p['one_liner']}")
         elif args.command == "queue":
-            for path in sorted((ROOT / "inbox").glob("*.json")):
-                entry = read(path)
+            for entry in pending():
                 print(entry["id"], entry["status"], entry.get("error", ""))
     except (Invalid, OSError, ValueError, KeyError, TypeError) as exc:
         print("未完成：" + str(exc), file=sys.stderr)

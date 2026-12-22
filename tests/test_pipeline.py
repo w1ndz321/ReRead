@@ -21,9 +21,8 @@ class PipelineTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.cfg = {"name": "Test", "research_topic": "Agent Benchmark", "description": "测试", "repository_url": "https://github.com/test/library", "topics": {"general-agents": "通用 Agent 评测"}}
-        kb.write(self.root / "config.json", self.cfg)
-        for directory in ("papers", "web", "cards", "inbox"):
-            (self.root / directory).mkdir()
+        kb.write(self.root / "demo/config.json", self.cfg)
+        (self.root / "web").mkdir()
         for name in ("index.html", "locale.js", "app.js", "style.css"):
             (self.root / "web" / name).write_text("test", encoding="utf-8")
         self.text = "The benchmark measures task success and reports tool execution results. " * 18
@@ -41,18 +40,18 @@ class PipelineTests(unittest.TestCase):
             "related": [], "review": {"evidence_checked": True, "compression_checked": True, "reviewed_by": "Codex", "prompt_version": "1.1", "evidence_verified_sha256": self.digest}}
 
     def store(self, paper):
-        kb.write(self.root / "papers" / (paper["id"] + ".json"), paper)
+        kb.write(self.root / "demo/papers" / paper["id"] / "review.json", paper)
 
     def test_full_finalize_preserves_evidence_and_generates_readable_card(self):
         p = self.paper()
         kb.write(self.root / ".local/example/source.json", self.source)
         kb.write(self.root / ".local/example/draft.json", p)
-        kb.write(self.root / "inbox/example.json", {"status": "awaiting_summary"})
+        kb.write(self.root / ".local/example/task.json", {"status": "awaiting_summary"})
         kb.finalize(argparse.Namespace(draft=self.root / ".local/example/draft.json", update=False), self.root)
-        result = kb.read(self.root / "papers/example.json")
+        result = kb.read(self.root / "demo/papers/example/review.json")
         self.assertEqual(result["review"]["evidence_verified_sha256"], self.digest)
-        self.assertFalse((self.root / "inbox/example.json").exists())
-        self.assertIn("tool execution results", (self.root / "cards/example.md").read_text())
+        self.assertFalse((self.root / ".local/example/task.json").exists())
+        self.assertIn("tool execution results", (self.root / "demo/papers/example/README.md").read_text())
         self.assertEqual(len(kb.validate(self.root)), 1)
 
     def test_invented_or_wrong_page_evidence_cannot_publish(self):
@@ -63,7 +62,7 @@ class PipelineTests(unittest.TestCase):
             kb.write(self.root / ".local/example/draft.json", p)
             with self.assertRaises(kb.Invalid):
                 kb.finalize(argparse.Namespace(draft=self.root / ".local/example/draft.json", update=False), self.root)
-            self.assertFalse((self.root / "papers/example.json").exists())
+            self.assertFalse((self.root / "demo/papers/example/review.json").exists())
 
     def test_incomplete_or_unreviewed_cards_fail(self):
         for mutation in (
@@ -105,20 +104,20 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(kb.Invalid):
             kb.finalize(argparse.Namespace(draft=draft, update=False), self.root)
         kb.finalize(argparse.Namespace(draft=draft, update=True), self.root)
-        self.assertEqual(kb.read(self.root / "papers/example.json")["added_at"], "2026-01-01")
+        self.assertEqual(kb.read(self.root / "demo/papers/example/review.json")["added_at"], "2026-01-01")
 
     def test_failed_extraction_leaves_visible_queue(self):
         with patch.object(kb, "download", return_value=(b"only an abstract", "text/plain")):
             with self.assertRaises(kb.Invalid):
                 kb.prepare(argparse.Namespace(id="short-paper", url="https://example.org/paper", pdf=None, update=False), self.root)
-        self.assertEqual(kb.read(self.root / "inbox/short-paper.json")["status"], "needs_source")
-        self.assertFalse((self.root / "papers/short-paper.json").exists())
+        self.assertEqual(kb.read(self.root / ".local/short-paper/task.json")["status"], "needs_source")
+        self.assertFalse((self.root / "demo/papers/short-paper/review.json").exists())
 
     def test_successful_preparation_creates_draft_not_published_record(self):
         with patch.object(kb, "download", return_value=(self.text.encode(), "text/plain")):
             kb.prepare(argparse.Namespace(id="example", url="https://example.org/paper", pdf=None, update=False), self.root)
         self.assertTrue((self.root / ".local/example/draft.json").is_file())
-        self.assertEqual(kb.read(self.root / "inbox/example.json")["status"], "awaiting_summary")
+        self.assertEqual(kb.read(self.root / ".local/example/task.json")["status"], "awaiting_summary")
         self.assertEqual(kb.records(self.root), [])
 
     def test_scanned_pdf_is_not_summarized_as_fulltext(self):
@@ -136,11 +135,11 @@ class PipelineTests(unittest.TestCase):
         with patch.object(kb, "download", return_value=(binary, "application/pdf")), \
              patch.object(kb, "extract", return_value=("pdf", self.source["pages"])):
             kb.prepare(argparse.Namespace(id="downloaded", url="https://example.org/paper.pdf", pdf=None, update=False), self.root)
-        self.assertEqual((self.root / "pdfs/downloaded.pdf").read_bytes(), binary)
+        self.assertEqual((self.root / ".local/downloaded/paper.pdf").read_bytes(), binary)
         source = kb.read(self.root / ".local/downloaded/source.json")
         self.assertEqual(source["attachment"], "")
-        self.assertFalse((self.root / "attachments/downloaded.pdf").exists())
-        manifest = kb.read(self.root / "pdfs/manifest.json")
+        self.assertFalse((self.root / "demo/papers/downloaded/paper.pdf").exists())
+        manifest = kb.read(self.root / "demo/sources.json")
         self.assertEqual(manifest["downloaded"]["sha256"], source["sha256"])
         self.assertEqual(kb.records(self.root), [])
 
@@ -171,23 +170,25 @@ class PipelineTests(unittest.TestCase):
         kb.prepare(argparse.Namespace(id='uploaded', url=None, pdf=str(pdf), update=False), self.root)
         source = kb.read(self.root / '.local/uploaded/source.json')
         self.assertEqual(source['attachment'], 'attachments/uploaded.pdf')
-        self.assertEqual((self.root / source['attachment']).read_bytes(), pdf.read_bytes())
+        self.assertEqual((self.root / 'demo/papers/uploaded/paper.pdf').read_bytes(), pdf.read_bytes())
         p = self.paper('uploaded')
         p['source'] = {k:v for k,v in source.items() if k != 'pages'}
         p['review']['evidence_verified_sha256'] = source['sha256']
         kb.write(self.root / '.local/uploaded/draft.json', p)
         kb.finalize(argparse.Namespace(draft=self.root / '.local/uploaded/draft.json', update=False), self.root)
         self.assertEqual(kb.validate(self.root)[0]['id'], 'uploaded')
-        kb.write(self.root / 'translations/uploaded.json', {
+        self.assertIn('[原文](paper.pdf)', (self.root / 'demo/papers/uploaded/README.md').read_text())
+        kb.build(self.root / 'dist', self.root)
+        self.assertEqual((self.root / 'dist/attachments/uploaded.pdf').read_bytes(), pdf.read_bytes())
+        kb.write(self.root / 'demo/papers/uploaded/translation.json', {
             'schema_version': 1, 'id': 'uploaded', 'language': 'zh',
             'source_sha256': source['sha256'], 'page_count': 1,
             'pages': [{'page': 1, 'kind': 'prose', 'label': '正文', 'markdown': '完整中文译文。'}],
         })
-        (self.root / 'pdfs').mkdir()
-        (self.root / 'pdfs/private-cache.pdf').write_bytes(b'not for publication')
+        (self.root / '.local/uploaded/paper.pdf').write_bytes(b'not for publication')
         kb.build(self.root / 'dist', self.root)
         self.assertEqual((self.root / 'dist/attachments/uploaded.pdf').read_bytes(), pdf.read_bytes())
-        self.assertFalse((self.root / 'dist/pdfs/private-cache.pdf').exists())
+        self.assertFalse((self.root / 'dist/.local').exists())
 
 
     def test_build_excludes_drafts_and_fulltext(self):
@@ -212,13 +213,40 @@ class PipelineTests(unittest.TestCase):
         self.store(self.paper())
         manifest = {"schema_version": 1, "lists": {"general-agents": ["example", "reading-entry"]},
                     "references": [self.reference()]}
-        kb.write(self.root / "reading_lists.json", manifest)
+        kb.write(self.root / "demo/reading_lists.json", manifest)
         kb.render_cards(self.root)
         kb.build(self.root / "dist", self.root)
         data = kb.read(self.root / "dist/data.json")
         self.assertEqual(len(data["papers"]), 1)
         self.assertEqual(data["reading_lists"], manifest)
-        self.assertFalse((self.root / "cards/reading-entry.md").exists())
+        self.assertFalse((self.root / "demo/papers/reading-entry/README.md").exists())
+
+    def test_queue_uses_reading_list_and_keeps_local_failures_private(self):
+        ref = self.reference()
+        kb.write(self.root / "demo/reading_lists.json",
+                 {"schema_version": 1, "lists": {"general-agents": [ref["id"]]}, "references": [ref]})
+        self.assertEqual(kb.pending(self.root), [
+            {"id": ref["id"], "source_url": ref["source_url"],
+             "status": "awaiting_summary", "added_at": ref["verified_at"]}])
+        failed = {"id": ref["id"], "status": "needs_source", "error": "private message"}
+        kb.write(self.root / ".local/reading-entry/task.json", failed)
+        self.assertEqual(kb.pending(self.root), [failed])
+        kb.write(self.root / ".local/other/task.json", {"id": "other", "status": "needs_source"})
+        self.assertEqual(len(kb.pending(self.root)), 2)
+        kb.build(self.root / "dist", self.root)
+        data = kb.read(self.root / "dist/data.json")
+        self.assertEqual(data["pending_count"], 1)
+        self.assertNotIn("private message", json.dumps(data))
+        self.assertFalse((self.root / "inbox").exists())
+
+    def test_demo_folder_names_must_match_their_records(self):
+        kb.write(self.root / "demo/papers/different/review.json", self.paper())
+        with self.assertRaisesRegex(kb.Invalid, "目录名"):
+            kb.validate(self.root)
+
+    def test_demo_build_cannot_overwrite_the_sources(self):
+        with self.assertRaises(kb.Invalid):
+            kb.build(self.root / "demo/papers", self.root)
 
     def test_discovery_entries_reject_broken_or_ambiguous_sources(self):
         self.store(self.paper())
@@ -234,7 +262,7 @@ class PipelineTests(unittest.TestCase):
         ):
             manifest = copy.deepcopy(base)
             mutate(manifest)
-            kb.write(self.root / "reading_lists.json", manifest)
+            kb.write(self.root / "demo/reading_lists.json", manifest)
             with self.assertRaises(kb.Invalid):
                 kb.validate(self.root)
 
@@ -242,7 +270,7 @@ class PipelineTests(unittest.TestCase):
         ref = self.reference()
         ref.update(id="example", source_url="https://arxiv.org/abs/2401.00001v2")
         self.store(self.paper())
-        kb.write(self.root / "reading_lists.json", {"schema_version": 1,
+        kb.write(self.root / "demo/reading_lists.json", {"schema_version": 1,
                  "lists": {"general-agents": ["example"]}, "references": [ref]})
         self.assertEqual(len(kb.validate(self.root)), 1)
 
@@ -256,7 +284,7 @@ class PipelineTests(unittest.TestCase):
     def test_generated_cards_drift_detected(self):
         self.store(self.paper())
         kb.render_cards(self.root)
-        (self.root / "cards/example.md").write_text("manual edit")
+        (self.root / "demo/papers/example/README.md").write_text("manual edit")
         with self.assertRaises(kb.Invalid):
             kb.render_cards(self.root, check=True)
 
@@ -269,7 +297,7 @@ class PipelineTests(unittest.TestCase):
             bad = copy.deepcopy(guide)
             bad["reading_order"][0]["id"] = paper_id
             cfg["topic_guides"] = {topic: bad}
-            kb.write(self.root / "config.json", cfg)
+            kb.write(self.root / "demo/config.json", cfg)
             with self.assertRaisesRegex(kb.Invalid, "推荐阅读"):
                 kb.validate(self.root)
 
@@ -277,7 +305,7 @@ class PipelineTests(unittest.TestCase):
         self.store(self.paper())
         guides = {"general-agents": {"summary": "研究脉络", "points": ["研究边界"], "reading_order": [{"id": "example", "label": "Read"}]}}
         cfg = {**self.cfg, "topic_guides": guides}
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         kb.render_cards(self.root)
         kb.build(self.root / "dist", self.root)
         self.assertEqual(kb.read(self.root / "dist/data.json")["config"]["topic_guides"], guides)
@@ -321,7 +349,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_taxonomy_boundaries_and_cross_collection_reach_published_card(self):
         cfg, p = self.taxonomy()
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         self.store(p)
         kb.render_cards(self.root)
         kb.build(self.root / "dist", self.root)
@@ -329,7 +357,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(published["config"]["subtopics"], cfg["subtopics"])
         self.assertNotIn("cross-view", published["config"]["topics"])
         self.assertEqual(published["papers"][0]["collections"], ["cross-view"])
-        markdown = (self.root / "cards/example.md").read_text()
+        markdown = (self.root / "demo/papers/example/README.md").read_text()
         self.assertIn("归类依据（知识库分析）", markdown)
         self.assertIn("子类：任务程序", markdown)
         # A recommended cross-entry link cannot point to a nonmember.
@@ -341,19 +369,19 @@ class PipelineTests(unittest.TestCase):
     def test_taxonomy_config_rejects_invalid_parent_and_mixed_entry(self):
         cfg, _ = self.taxonomy()
         cfg["subtopics"]["task-program"]["topic"] = "missing"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         with self.assertRaisesRegex(kb.Invalid, "父主题"):
             kb.config(self.root)
         cfg, _ = self.taxonomy()
         cfg["topics"]["cross-view"] = "交叉入口"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         with self.assertRaisesRegex(kb.Invalid, "交叉入口"):
             kb.config(self.root)
 
     def test_prepare_update_preserves_classification_metadata(self):
         cfg, p = self.taxonomy()
         p["rsi_evidence"] = {"status": "待核验的测试状态", "next_round_role": "演化后的程序实际承担后续修改。"}
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         self.store(p)
         with patch.object(kb, "download", return_value=(self.text.encode(), "text/plain")):
             kb.prepare(argparse.Namespace(id="example", url=p["source"]["url"], pdf=None, update=True), self.root)
@@ -374,13 +402,13 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("method 缺少维度标签", kb.check_record(p, cfg, {"example"}, self.root))
         p["subtopics"].append("method-label")
         self.assertEqual([], kb.check_record(p, cfg, {"example"}, self.root))
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         self.store(p)
         kb.render_cards(self.root)
         kb.build(self.root / "dist", self.root)
         self.assertEqual(cfg["axes"], kb.read(self.root / "dist/data.json")["config"]["axes"])
         cfg["subtopics"]["task-program"]["axis"] = "other"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         with self.assertRaisesRegex(kb.Invalid, "分类维度"):
             kb.config(self.root)
 
@@ -391,11 +419,11 @@ class PipelineTests(unittest.TestCase):
         cfg["subtopics"]["other-object"]["axis"] = "second"
         cfg["topic_guides"] = {"general-agents": {"summary": "根据问题进入分类", "points": [], "reading_order": [], "questions": [{"question": "研究哪个问题？", "label": "查看", "axis": "second"}]}}
         self.store(p)
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         with self.assertRaisesRegex(kb.Invalid, "问题入口"):
             kb.validate(self.root)
         cfg["topic_guides"]["general-agents"]["questions"][0]["axis"] = "first"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         kb.validate(self.root)
 
     def test_rsi_needs_next_round_role_and_separate_capability_evidence(self):
@@ -408,10 +436,10 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(kb.check_record(p, cfg, {"example"}, self.root))
         p["rsi_evidence"] = {"status": "结构闭环已有证据", "next_round_role": "演化后的 Agent 实际生成后续修改。", "fixed_components": "底座模型与外部评价协议保持固定。", "capability_evidence": "只有任务分数，尚无独立改进效率证据。"}
         self.assertEqual([], kb.check_record(p, cfg, {"example"}, self.root))
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         self.store(p)
         kb.render_cards(self.root)
-        self.assertIn(p["rsi_evidence"]["capability_evidence"], (self.root / "cards/example.md").read_text())
+        self.assertIn(p["rsi_evidence"]["capability_evidence"], (self.root / "demo/papers/example/README.md").read_text())
 
     def test_research_topics_have_simplified_flat_subtopics(self):
         cfg = kb.config()
@@ -594,7 +622,7 @@ assert.equal(modRoot.children[1].dataset.module, 'excerpt');
         cfg["collections"]["cross-view"]["topic"] = "other-topic"
         self.assertIn("交叉入口与父主题不一致", kb.check_record(p, cfg, {"example"}, self.root))
         cfg["collections"]["cross-view"]["topic"] = "missing"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         with self.assertRaisesRegex(kb.Invalid, "有效主主题"):
             kb.config(self.root)
 
@@ -602,7 +630,7 @@ assert.equal(modRoot.children[1].dataset.module, 'excerpt');
         cfg, p = self.taxonomy()
         cfg["topic_aliases"] = {"former-topic": "general-agents"}
         cfg["subtopics"]["task-program"]["group"] = "研究对象"
-        kb.write(self.root / "config.json", cfg)
+        kb.write(self.root / "demo/config.json", cfg)
         self.store(p)
         kb.render_cards(self.root)
         kb.build(self.root / "dist", self.root)
@@ -611,7 +639,7 @@ assert.equal(modRoot.children[1].dataset.module, 'excerpt');
         self.assertEqual(published["subtopics"]["task-program"]["group"], "研究对象")
         for invalid in ("missing", []):
             cfg["topic_aliases"]["former-topic"] = invalid
-            kb.write(self.root / "config.json", cfg)
+            kb.write(self.root / "demo/config.json", cfg)
             with self.assertRaisesRegex(kb.Invalid, "旧链接"):
                 kb.config(self.root)
 
@@ -731,20 +759,19 @@ assert.equal(api.getPageProgress(pane,'.page').page,2);
         paper["source"].update(format="pdf", page_count=8)
         self.store(paper)
         kb.render_cards(self.root)
-        folder = self.root / "editions"
-        (folder / "guides").mkdir(parents=True)
-        text = folder / "guides/example.md"
+        folder = self.root / "demo/papers/example"
+        text = folder / "guide.md"
         text.write_text("# 解读\n\n## 2 问题\n\n例子\n\n## 7 结果\n\n分析\n")
         writer = PdfWriter()
         for _ in range(2):
             writer.add_blank_page(width=612, height=792)
-        pdf = folder / "example.pdf"
+        pdf = folder / "zh.pdf"
         writer.write(pdf)
         edition = {"scope": "guide", "pages": [2, 7], "title_zh": "解读",
                    "source_sha256": self.digest, "width": 612, "height": 792,
                    "content_sha256": hashlib.sha256(text.read_bytes()).hexdigest(),
                    "sha256": hashlib.sha256(pdf.read_bytes()).hexdigest()}
-        kb.write(folder / "manifest.json", {"example": edition})
+        kb.write(self.root / "demo/editions.json", {"example": edition})
         return edition
 
     def test_selected_pages_are_available_without_claiming_a_translation(self):
@@ -768,7 +795,7 @@ assert.equal(api.getPageProgress(pane,'.page').page,2);
                        {"sha256": "f" * 64}, {"source_sha256": "f" * 64},
                        {"content_sha256": "f" * 64}):
             with self.subTest(change=change):
-                kb.write(self.root / "editions/manifest.json", {"example": good | change})
+                kb.write(self.root / "demo/editions.json", {"example": good | change})
                 with self.assertRaises(kb.Invalid):
                     kb.validate(self.root)
 
@@ -806,7 +833,7 @@ assert.ok(!api.matchesStatus(guide,'translated'));
             "page_count": 1,
             "pages": [{"page": 1, "kind": "prose", "label": "第 1 页 · 正文", "markdown": "这是第一页的中文译文。"}],
         }
-        kb.write(self.root / "translations/example.json", tr)
+        kb.write(self.root / "demo/papers/example/translation.json", tr)
         self.assertEqual(1, len(kb.validate(self.root)))
         dest = self.root / "dist"
         kb.build(dest, self.root)
@@ -815,7 +842,7 @@ assert.ok(!api.matchesStatus(guide,'translated'));
         self.assertTrue((dest / "translations/example.json").is_file())
         bad = copy.deepcopy(tr)
         bad["source_sha256"] = "0" * 64
-        kb.write(self.root / "translations/example.json", bad)
+        kb.write(self.root / "demo/papers/example/translation.json", bad)
         with self.assertRaises(kb.Invalid):
             kb.validate(self.root)
 
@@ -829,7 +856,7 @@ assert.ok(!api.matchesStatus(guide,'translated'));
                "note": "正文和附录提要", "note_en": "Body and appendix summary",
                "pages": [{"page": 1, "kind": "prose", "label": "正文", "markdown": "正文中译。"},
                          {"page": 3, "source_range": [3, 4], "kind": "summary", "label": "附录", "markdown": "附录提要。"}]}
-        path = self.root / "translations/example.json"
+        path = self.root / "demo/papers/example/translation.json"
         kb.write(path, doc)
         kb.build(self.root / "dist", self.root)
         built = kb.read(self.root / "dist/data.json")
@@ -847,17 +874,17 @@ assert.ok(!api.matchesStatus(guide,'translated'));
 
     def test_imported_pdf_requires_one_valid_mapping_per_translated_page(self):
         from pypdf import PdfWriter
-        def make_pdf(folder, pages):
-            out = self.root / folder / "example.pdf"
-            out.parent.mkdir(exist_ok=True)
+        def make_pdf(filename, pages):
+            out = self.root / "demo/papers/example" / filename
+            out.parent.mkdir(parents=True, exist_ok=True)
             pdf = PdfWriter()
             for _ in range(pages):
                 pdf.add_blank_page(width=500, height=700)
             pdf.write(out)
             return hashlib.sha256(out.read_bytes()).hexdigest()
 
-        src = make_pdf("attachments", 4)
-        zh = make_pdf("translations", 3)
+        src = make_pdf("paper.pdf", 4)
+        zh = make_pdf("translation.pdf", 3)
         b = {"id": "example", "schema_version": 1, "title": "An example", "authors": ["A. Author"],
              "year": 2024, "added_at": "2024-02-01", "paper_type": "analysis", "topics": ["general-agents"],
              "subtopics": ["evaluation"], "collections": [], "one_liner": "说明", "one_liner_en": "About",
@@ -865,17 +892,19 @@ assert.ok(!api.matchesStatus(guide,'translated'));
              "source": {"url": "https://example.org/paper", "format": "pdf", "page_count": 4,
                         "sha256": src, "attachment": "attachments/example.pdf"}}
         self.cfg["subtopics"] = {"evaluation": {"topic": "general-agents", "label": "评测", "definition": "评测方法"}}
-        kb.write(self.root / "config.json", self.cfg)
-        kb.write(self.root / "briefs/example.json", b)
+        kb.write(self.root / "demo/config.json", self.cfg)
+        kb.write(self.root / "demo/papers/example/brief.json", b)
         doc = {"id": "example", "schema_version": 1, "language": "zh", "scope": "body",
                "source_sha256": src, "page_count": 4, "body_end": 2, "pdf_sha256": zh,
                "note": "正文中译", "note_en": "Body translation",
                "pages": [{"page": 1, "source_range": [1, 1], "label": "摘要"},
                          {"page": 1, "source_range": [1, 2], "label": "引言"},
                          {"page": 2, "source_range": [2, 2], "label": "结论"}]}
-        path = self.root / "translations/example.json"
+        path = self.root / "demo/papers/example/translation.json"
         kb.write(path, doc)
-        shutil.copyfile(self.root / "attachments/example.pdf", self.root / "attachments/unrelated.pdf")
+        extra = self.root / "demo/papers/unrelated/paper.pdf"
+        extra.parent.mkdir()
+        shutil.copyfile(self.root / "demo/papers/example/paper.pdf", extra)
         dest = self.root / "dist"
         kb.build(dest, self.root)
         data = kb.read(dest / "data.json")

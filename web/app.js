@@ -1423,9 +1423,7 @@ function showRoute() {
     actions.append(link(t(paper.has_fulltext_zh ? "双语对照全文 →" : "对照阅读 →"), "#paper/" + paper.id + "/bilingual", "action-bilingual"));
   if (paper.translation_pdf)
     actions.append(link(t("中文译稿 PDF ↗"), paper.translation_pdf, "action-secondary", true));
-  const source =
-    paper.source.url ||
-    data.config.repository_url + "/blob/main/" + paper.source.attachment;
+  const source = paper.source.url || paper.source.attachment;
   actions.append(link(t("阅读原文 ↗"), source, hasTranslation(paper) ? "action-secondary" : "", true));
   head.append(actions);
   if (translationNote(paper)) head.append(node("p", "translation-note", translationNote(paper)));

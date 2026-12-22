@@ -193,10 +193,10 @@ class PersonalLibraryTests(unittest.TestCase):
 
     def test_demo_cards_match_originals(self):
         types = set()
-        for sample in (ROOT / "docs/examples").glob("*.json"):
+        for sample in (ROOT / "demo/papers").glob("*/card.json"):
             data = read(sample)
             types.add(data["type"])
-            source = read(ROOT / "papers" / sample.name)["source"]
+            source = read(sample.parent / "review.json")["source"]
             self.assertEqual(source["sha256"], data["source_sha256"])
             self.assertTrue(data["reviewed"])
             self.assertGreaterEqual(len(data["sections"]), 3)
