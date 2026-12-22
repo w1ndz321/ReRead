@@ -1,8 +1,8 @@
-# ReRead · 重读
+# ReRead
+
+与codex一起收集看过的论文
 
 [对照阅读](https://w1ndz321.github.io/ReRead/) · [短卡示例](https://w1ndz321.github.io/ReRead/?status=short) · [下载空白模板](https://w1ndz321.github.io/ReRead/reread-starter.zip) · [使用说明](starter/README.md) · [MIT](LICENSE)
-
-把读过的论文留在自己的文件夹里。第一次读，告诉 Codex 你想看什么，做一张能回到原文的短卡。想精读时，随时给同一篇补上逐页中文 PDF。下次打开，左边原文，右边译文。
 
 ![ReRead 工作流。原文进入个人库后，可按论文类型制作短卡、逐页精译，或两者都做。每篇论文独立存放。](docs/workflow.svg)
 

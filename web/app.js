@@ -1363,9 +1363,8 @@ function showRoute() {
   if (!location.hash.startsWith("#paper/")) {
     $("reader").hidden = true;
     $("library").hidden = false;
-    document.title =
-      "ReRead · " +
-      (data.config.topics[topic] || data.config.research_topic);
+    const label = data.config.topics[topic] || (data.config.personal && data.config.research_topic);
+    document.title = label ? "ReRead · " + label : "ReRead";
     return;
   }
   let id, routeSub = "";

@@ -1,7 +1,7 @@
 {
   "name": "ReRead",
   "research_topic": "论文知识库",
-  "description": "按主题收藏论文，对照阅读英文原文、中文译稿和解读。",
+  "description": "与codex一起收集看过的论文",
   "repository_url": "https://github.com/w1ndz321/ReRead",
   "scope": "三个研究主题各自保留 3–4 个直接子类，用于快速检索已读论文；兴趣探索用于方向之外的完整已读论文。递归自我改进要求演化后的系统组件实际参与后续改进，任务成绩提升与改进能力提升分开核验。",
   "research_questions": [
@@ -356,7 +356,7 @@
   "translations": {
     "en": {
       "论文知识库": "Paper library",
-      "按主题收藏论文，对照阅读英文原文、中文译稿和解读。": "Browse papers by topic and read the originals alongside Chinese translations and reading guides.",
+      "与codex一起收集看过的论文": "Collect the papers you’ve read with Codex.",
       "AI4S Agent 评测": "AI4S agent evaluation",
       "RSI · 递归自我改进": "Recursive self-improvement",
       "LLM 可解释性": "LLM interpretability",
