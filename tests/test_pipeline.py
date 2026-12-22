@@ -705,7 +705,7 @@ const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:a
 const source = fs.readFileSync(process.argv[1], 'utf8').replace(/\ninit\(\);\s*$/, '');
 const api = vm.runInNewContext(source + '\n;({resolvePdfUrl,fulltextKindLabel,getPageProgress,scrollPaneToPage})', {URLSearchParams,location:{search:''},t:x=>x});
 const relative = api.resolvePdfUrl({source:{attachment:'attachments/dsgym.pdf',url:'https://arxiv.org/abs/2601.16344v1'}});
-assert.equal(new URL(relative,'https://example.org/paper-atlas/').href,'https://example.org/paper-atlas/attachments/dsgym.pdf');
+assert.equal(new URL(relative,'https://example.org/ReRead/').href,'https://example.org/ReRead/attachments/dsgym.pdf');
 assert.equal(api.resolvePdfUrl({source:{url:'https://arxiv.org/abs/2601.16344v1'}}),'https://arxiv.org/pdf/2601.16344v1');
 assert.equal(api.fulltextKindLabel('references'),'参考文献');
 const pages = [0,1,2].map(i=>({dataset:{page:String(i+1)},offsetHeight:800,

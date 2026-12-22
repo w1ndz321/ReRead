@@ -2,7 +2,7 @@
   "name": "ReRead",
   "research_topic": "论文知识库",
   "description": "按主题收藏论文，对照阅读英文原文、中文译稿和解读。",
-  "repository_url": "https://github.com/w1ndz321/paper-atlas",
+  "repository_url": "https://github.com/w1ndz321/ReRead",
   "scope": "三个研究主题各自保留 3–4 个直接子类，用于快速检索已读论文；兴趣探索用于方向之外的完整已读论文。递归自我改进要求演化后的系统组件实际参与后续改进，任务成绩提升与改进能力提升分开核验。",
   "research_questions": [
     "Agent 基准的任务、环境、成功条件与评分指标分别是什么，评价结论是否可靠？",
