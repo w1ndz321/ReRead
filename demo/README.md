@@ -14,3 +14,27 @@
 [主题配置](config.json)和[收录提示词](prompts/)只用于演示库。[对照页清单](editions.json)记录阅读版与原文的页码对应。运行 `python scripts/kb.py queue` 可列出未完成精读的清单条目及本地任务。
 
 只有获准公开的原文附件才存入论文目录。官方下载的原文留在仓库根目录的 `.local/<id>/paper.pdf`，不提交或发布。[来源清单](sources.json)保留下载链接、日期、文件哈希和页数。网页继续使用原有的原文、译文和阅读版地址。
+
+## 从源码运行
+
+在仓库根目录使用 Python 3.11 或更高版本。想建自己的库，运行下面这条命令，再按[个人库说明](../starter/README.md)启动。
+
+```sh
+python3 scripts/create_library.py ../MyPapers --name "我的论文库" --author "小林"
+```
+
+下面的命令可以检查并预览公开演示。检查网页脚本时需要 Node.js。构建时会同时生成空白模板 `dist/reread-starter.zip`。
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/kb.py validate
+python scripts/kb.py render --check
+python -m unittest discover -s tests
+node --check web/app.js && node --check web/library-ui.js && node --check web/locale.js
+python scripts/kb.py build
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+[交互设计](../docs/interaction.md) · [Codex 工作流](../starter/.agents/skills/reread/SKILL.md)
+
+项目代码采用 [MIT](../LICENSE) 许可。[PDF.js](../web/vendor/pdfjs/LICENSE) 和 [KaTeX](../starter/vendor/katex/LICENSE) 保留各自许可。示例论文与图表的权利归原权利人。

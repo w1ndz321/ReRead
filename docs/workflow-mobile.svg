@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 704" width="420" height="704" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">用 Codex 整理论文</title>
+  <desc id="desc">发来 PDF 或链接，Codex 按你关心的问题读论文。可以生成概括、中英对照，或两者都要。每篇论文一个文件夹。</desc>
+  <style>
+    text { font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; font-size:18px; fill:#334f47 }
+    .step { font-size:22px; font-weight:650; fill:#19342e }
+    .label { font-weight:650; fill:#12674f }
+    .num { font:600 17px Arial,sans-serif; fill:#12674f }
+    .icon { fill:none; stroke:#176f59; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+  </style>
+  <rect x="1" y="1" width="418" height="702" rx="15" fill="#fcfefd" stroke="#dce9e3" stroke-width="2"/>
+  <path d="M29 47V83M29 119V155M29 191V324" stroke="#9bc5b6" stroke-width="2"/>
+  <text x="19" y="36" class="num">01</text><text x="57" y="37" class="step">输入论文</text>
+  <text x="57" y="65">发一份 PDF 或一个论文链接</text>
+  <text x="19" y="108" class="num">02</text><text x="57" y="109" class="step">Codex 阅读</text>
+  <text x="57" y="137">带着你的问题读正文、看图表</text>
+  <text x="19" y="180" class="num">03</text><text x="57" y="181" class="step">生成卡片或译文</text>
+  <g transform="translate(57 202)" class="icon">
+    <rect y="1" width="38" height="39" rx="4"/><path d="M7 11H20M7 20H30M7 29H24"/>
+    <rect y="69" width="17" height="35" rx="2"/><rect x="21" y="69" width="17" height="35" rx="2" fill="#e6f3ec"/>
+    <path d="M5 79H12M5 86H12M5 93H10M26 79H33M26 86H33M26 93H31"/>
+  </g>
+  <text x="110" y="215" class="label">论文概括（card）</text>
+  <text x="110" y="243">写清问题、方法、结论和原文页码</text>
+  <text x="110" y="281" class="label">中英对照</text>
+  <text x="110" y="309">左边原文，右边中文，同步翻页</text>
+  <text x="19" y="349" class="num">04</text><text x="57" y="350" class="step">存到本地</text>
+  <text x="57" y="378">原文、概括和译稿放在同一个文件夹里</text>
+  <rect x="14" y="402" width="392" height="287" rx="10" fill="#eaf4ef"/>
+  <text x="30" y="437" class="step" style="fill:#12674f">可自定义</text>
+  <text x="30" y="472" class="label">研究领域</text>
+  <text x="30" y="498">我做大模型评测，关心模型是否见过考题。</text>
+  <text x="30" y="535" class="label">不同类型的论文，重点看什么？</text>
+  <text x="30" y="564">方法类　哪个实验说明新方法有效？</text>
+  <text x="30" y="593">评测类　题目怎么出？分数怎么算？</text>
+  <text x="30" y="622">发现类　差别多大？还有别的解释吗？</text>
+  <text x="30" y="664" class="label">单篇问题</text><text x="121" y="664">表 3 里的训练数据一样多吗？</text>
+</svg>
