@@ -4,9 +4,9 @@
 <h1 align="center">ReRead: saving your tokens on re-translating papers</h1>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT"></a>
-  <a href="https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml"><img src="https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml/badge.svg?style=for-the-badge" alt="Validate and publish"></a>
-  <a href="https://w1ndz321.github.io/ReRead/"><img src="https://img.shields.io/badge/site-live-1f6feb?style=for-the-badge" alt="Live demo"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f?style=flat" alt="License: MIT"></a>
+  <a href="https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/w1ndz321/ReRead/pages.yml?branch=main&style=flat" alt="Validate and publish"></a>
+  <a href="https://w1ndz321.github.io/ReRead/"><img src="https://img.shields.io/badge/site-live-1f6feb?style=flat" alt="Live demo"></a>
 </p>
 
 让ai读过的、翻译过的论文，下次直接就能看。
