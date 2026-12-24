@@ -121,6 +121,22 @@ FIT = """async () => {
 }"""
 
 
+def compact_pdf(data):
+    """Drop duplicate font/resource objects from browser PDF export without changing pages."""
+    from io import BytesIO
+    from pypdf import PdfReader, PdfWriter
+    try:
+        writer = PdfWriter()
+        writer.append(PdfReader(BytesIO(data)))
+        writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
+        out = BytesIO()
+        writer.write(out)
+        compacted = out.getvalue()
+        return compacted if len(compacted) < len(data) else data
+    except Exception:
+        return data
+
+
 def render(folder, pages, source, title):
     try:
         from playwright.sync_api import sync_playwright, Error
@@ -175,7 +191,7 @@ def render(folder, pages, source, title):
             tab.add_script_tag(path=Path(__file__).parent / "vendor/katex/katex.min.js")
             bad = tab.evaluate(FIT)
             require(not bad, f"第 {', '.join(bad)} 页溢出，请调整分栏、图表与行距后重试，勿删减译文。")
-            result = tab.pdf(prefer_css_page_size=True, print_background=True)
+            result = compact_pdf(tab.pdf(prefer_css_page_size=True, print_background=True))
         except Error as error:
             raise ValueError(f"排版失败，请核对公式、图片和浏览器环境。{error}") from error
         finally:

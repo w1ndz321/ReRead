@@ -839,7 +839,7 @@ def build(output, root=ROOT):
                                         for item in card[group]]
         if edition := editions.get(p["id"]):
             pdf = "editions/" + p["id"] + ".pdf"
-            (output / "editions").mkdir(exist_ok=True)
+            (output / "editions").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(folder / "zh.pdf", output / pdf)
             entry["edition"] = {k: edition[k] for k in ("scope", "pages", "width", "height")}
             entry["edition"]["url"] = pdf + "?v=" + edition["sha256"][:12]

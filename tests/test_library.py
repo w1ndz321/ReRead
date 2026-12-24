@@ -203,3 +203,20 @@ class PersonalLibraryTests(unittest.TestCase):
             for section in data["sections"] + data["claims"]:
                 self.assertTrue(1 <= section["page"] <= source["page_count"])
         self.assertEqual(types, {"method", "discovery", "benchmark"})
+
+
+class CompactPdfTest(unittest.TestCase):
+    def test_dedupes_and_preserves_pages_and_fallback(self):
+        from io import BytesIO
+        from pypdf import PdfReader, PdfWriter
+        from starter.typeset import compact_pdf
+        writer = PdfWriter()
+        writer.add_blank_page(width=612, height=792)
+        writer.add_blank_page(width=612, height=792)
+        buf = BytesIO()
+        writer.write(buf)
+        raw = buf.getvalue()
+        out = compact_pdf(raw)
+        self.assertLessEqual(len(out), len(raw))
+        self.assertEqual(len(PdfReader(BytesIO(out)).pages), 2)
+        self.assertEqual(compact_pdf(b"not a pdf"), b"not a pdf")

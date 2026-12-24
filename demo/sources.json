@@ -430,5 +430,29 @@
     "page_count": 35,
     "file": ".local/agentic-bootstrap/paper.pdf",
     "downloaded_at": "2026-11-12"
+  },
+  "many-ai-analysts": {
+    "url": "https://arxiv.org/pdf/2602.18710v2",
+    "sha256": "07c9f12858a594d90aecea05c85e479e1736c8e24e17fb23cbbc07b148412fb7",
+    "page_count": 24,
+    "file": ".local/many-ai-analysts/paper.pdf",
+    "downloaded_at": "2026-12-24",
+    "source_url": "https://arxiv.org/abs/2602.18710v2"
+  },
+  "fantastic-bugs": {
+    "url": "https://arxiv.org/pdf/2511.16842",
+    "sha256": "ce47855e80880a034152c7511e39798637ad744bfd244d0e6f0ced6ed1cf8e8f",
+    "page_count": 31,
+    "file": ".local/fantastic-bugs/paper.pdf",
+    "downloaded_at": "2026-12-24",
+    "source_url": "https://arxiv.org/abs/2511.16842"
+  },
+  "causcibench": {
+    "url": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/acharya26a/acharya26a.pdf",
+    "sha256": "d2023d390e33c120c5ddcb6b8d29aae021671877864a21241fc55a407b01e3cc",
+    "page_count": 53,
+    "file": ".local/causcibench/paper.pdf",
+    "downloaded_at": "2026-12-24",
+    "source_url": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/acharya26a/acharya26a.pdf"
   }
 }

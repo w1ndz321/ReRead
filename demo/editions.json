@@ -40,7 +40,7 @@
       35
     ],
     "scope": "full",
-    "sha256": "6a96839d9a92083eba147889ffd274ad8bddf72003018537fbd81450bb2db565",
+    "sha256": "cd6fc9ae3c88ba3ecad26a5a791c98e4bc8b4cef8db06972d3d63c5a6eae9bfd",
     "source_sha256": "2dee5952ee3627ce4076657178e9d216a2b8d81f31775aa72983768ce0176ec8",
     "title_zh": "智能体分岔路径花园",
     "width": 612.0
@@ -104,13 +104,13 @@
       53
     ],
     "scope": "annotated",
-    "sha256": "fcb6226436b0b94f0e11dc5c12815ca86ddd321e402562b50ac068c42a6e2263",
+    "sha256": "88cc2794e8ec225dcb625a5a623315e1ce86dfafdde5ec1b9e16381f26d6a1a0",
     "source_sha256": "d2023d390e33c120c5ddcb6b8d29aae021671877864a21241fc55a407b01e3cc",
     "title_zh": "CauSciBench：大语言模型能否在真实科学研究中自动完成因果推断？",
     "width": 612.0
   },
   "chemcensor": {
-    "content_sha256": "ea1aec3a1d8c5abd83fb801ad9d9f390265ccbdda292cf586b3a0fb38e2a613f",
+    "content_sha256": "aaf8e4ae76c817a5cd33fef902e7c31affc96d8f585e58bb8e725ef1757c8a58",
     "height": 792.0,
     "pages": [
       1,
@@ -125,13 +125,13 @@
       10
     ],
     "scope": "body",
-    "sha256": "935377b0446a52958e2d5179a5beaa4e13865e2afade6391eeb2b93f6532f821",
+    "sha256": "05625495d2c2f1c6a104d08178e978a9705b6e2abff062a500546bb7cc123921",
     "source_sha256": "f5c15a8b3448417df98bdc5debf051cb89c4dcbdf9c7d40f81299fded0d4ba73",
     "title_zh": "当一个答案还不够 · 重新审视大语言模型的单步逆合成评测基准",
     "width": 612.0
   },
   "cocoreviewbench": {
-    "content_sha256": "7762c94ce3e2625856704eca5a9e676bbddb98822236bd2cf55b1290a7041c1b",
+    "content_sha256": "6a95cb70aa9c6bfd6f6131f4d872f5d03cb861c2c93804dae6bd33dcd43b297d",
     "height": 792.0,
     "pages": [
       1,
@@ -146,7 +146,7 @@
       10
     ],
     "scope": "body",
-    "sha256": "cc92a05040a05ac269ac15c0f609482ff08f9775f71cf61789a9ffc21d59d7fd",
+    "sha256": "7febd6a34a2c6251fc21408df0241213692b7e885aea47cdc3a74439d8e83cd7",
     "source_sha256": "7ae4e8747dc2171194dd096c8771c6ef3e49aaa19b0b75aba064180af108b2f4",
     "title_zh": "CoCoReviewBench · 以完整性和正确性为核心的 AI 审稿人评测基准",
     "width": 612.0
@@ -161,7 +161,7 @@
       7
     ],
     "scope": "guide",
-    "sha256": "abc44bece6684bde0e36961913edcc0c2f37f2473ba9fa31f82b69d630066f15",
+    "sha256": "8ed9211516a44aae3edb438c242ec057f0a2a3c246a034d49ed550f5e1563ad2",
     "source_sha256": "13ff4abe0c7ad4a7dd3b4876d19a8bf940e39e70dabbf06065aa774a6c3457de",
     "title_zh": "Darwin Gödel Machine · 能改写自己的编程智能体",
     "width": 612.0
@@ -176,7 +176,7 @@
       13
     ],
     "scope": "guide",
-    "sha256": "e27e93e1852a5d07c6e3d8576f14cf803bf70b472147173fc9251a7619c91819",
+    "sha256": "1dc06ff22df4bd6eb96038fbe7abe24a875ff28d2853653625b389bb1794332a",
     "source_sha256": "f3968dfa91b28f60e5956ce439e2bd39050148a866f3ef86850ba458fc437a3f",
     "title_zh": "DiscoveryBench · 从数据中得出的结论，怎样才算答对",
     "width": 612.0
@@ -224,13 +224,13 @@
       37
     ],
     "scope": "full",
-    "sha256": "59aa271995f1f4e4d7f449c2617741035bd9ff90dba860308e9add9fc834bc55",
+    "sha256": "77185a1b45551f38c8e0f29000b51ed8625e29290a076924cacb054651ffa585",
     "source_sha256": "f7952e98bfbf69cd3900103013fe7b2e8ac4bdc1a5b7af8041009dfa117cfae1",
     "title_zh": "DSGym · 用于评估和训练数据科学智能体的综合框架",
     "width": 612.0
   },
   "lean-benchmark-faults": {
-    "content_sha256": "e8c2e11b949ebc7322cfe94ba5f59996b63b9405bb3eba688f8d8491fab1cbbf",
+    "content_sha256": "adb7b455e7a3dd33ec4dd5596cb36c74604cc8631cae4a41b4ca5f4c4dbc360a",
     "height": 792.0,
     "pages": [
       1,
@@ -245,7 +245,7 @@
       10
     ],
     "scope": "body",
-    "sha256": "b62e2dee7e244120de3909d1210c8e9ec83a26f54cbed77e8a29ddb10b5d04c8",
+    "sha256": "44ce28a4bbe9696f53b25c763b46e64302522e2401b9768d81d8321dbc8a92b5",
     "source_sha256": "bc9b0ea101e533788247630626e5d08028291b891fdd87c6dfe94d565f1b5316",
     "title_zh": "形式化基准评测中的问题 · Lean 定理证明中的数据集缺陷与评测失效",
     "width": 612.0
@@ -269,7 +269,7 @@
       24
     ],
     "scope": "body",
-    "sha256": "cb4afaab9210649e7f4b9d5aa8e0d8b06ba2f24885aa8195b4056ff8be136433",
+    "sha256": "a4c912d488ecac4703780f9d8d0f9ceec002486f85b11ee6e9ce3552e41d9cd8",
     "source_sha256": "07c9f12858a594d90aecea05c85e479e1736c8e24e17fb23cbbc07b148412fb7",
     "title_zh": "多位 AI 分析员，同一份数据：探索智能体数据科学的分析多重宇宙",
     "width": 595.276
@@ -284,13 +284,13 @@
       9
     ],
     "scope": "guide",
-    "sha256": "2e7da9ce2ec5c4b77aa254da698ce9a98bf1e558682a6df8787272e00ab025f9",
+    "sha256": "a11ed3e6b11f8b9c0db8565385ccb2a7b7c2eb6694da1a970cc7a5d1a6bb00db",
     "source_sha256": "98bd5d514a25af073c382e87e9b230d81c74f024db5c8b5388769dc8e4dcca2c",
     "title_zh": "思维链的忠实性 · 模型真的用到了写下的推理吗",
     "width": 612.0
   },
   "popper": {
-    "content_sha256": "1ec51f293210ece25c2ef7d80a6bf011679cff5e324a9551d0ba2ed5f34f8b53",
+    "content_sha256": "0affa8f3dccd17019f1584252ea987fb758b6da562cb80b20a60779e875198e1",
     "height": 792.0,
     "pages": [
       1,
@@ -305,7 +305,7 @@
       10
     ],
     "scope": "body",
-    "sha256": "c7acdc7d844c98c8050e5075604317a6288c63d98840ad317c6c7446b9da8fa1",
+    "sha256": "dd87566c01ef728208a7550ba20cf92fde39e5b6071c0a8b1852c2e186952a06",
     "source_sha256": "a3c4b3701543a84a74602ae46a624b955e201bb83baeea2c219213a0e65b4998",
     "title_zh": "基于智能体序贯证伪的自动化假设验证",
     "width": 612.0
@@ -320,7 +320,7 @@
       8
     ],
     "scope": "guide",
-    "sha256": "74cbc5fcc7644bce7b78d7e116f78e37eb932efb116ce6886a3710d02c696b3a",
+    "sha256": "e4c616f0897a7380fee5542560ebb10320b8944a1a3d3a68841f8b349217f17c",
     "source_sha256": "6059b6f89fea9959bd3dab553fbb97756a3dfb1b15e3cbab2fbf3ab6664333bd",
     "title_zh": "Reflexion · 智能体怎样把一次失败用到下一次尝试",
     "width": 612.0
@@ -335,7 +335,7 @@
       8
     ],
     "scope": "guide",
-    "sha256": "9e86eab00fadf1b734a6e340827eaae34be6e3dbbff1bf6cdc0dab280d8914cd",
+    "sha256": "c4ae792a244542cac964e9de82472b2f0703a75d5f7ad2b4d066ffe06be6fb0e",
     "source_sha256": "d7c17f896cca512fb258261421b073baa6f4e6e44b6bb7ada5c90185f423054a",
     "title_zh": "ROME · 一条事实在模型里怎样被调用和改写",
     "width": 612.0
@@ -350,13 +350,13 @@
       8
     ],
     "scope": "guide",
-    "sha256": "c7af2aa034def4439e2280206c612867c41cd2f7a9b74bd7859564e319d4f022",
+    "sha256": "96f4bc5cbf8352cb22acb61de23b9799cd5067086d2e2e86fd7f0e72e1a6dec7",
     "source_sha256": "5b4b8be139d6f88d53acaf89b18938d0c1749fc20f5d50db6989324772d993bc",
     "title_zh": "ScienceAgentBench · 科研代码跑通之后，还要验什么",
     "width": 612.0
   },
   "swe-abs": {
-    "content_sha256": "c878be9888fd346c027dc0052462b44bbe179182af9a162dffa9a3542acb4ef1",
+    "content_sha256": "30a5dd527caef408e69523878d5c4354fc918f9e3f1c21127f1ab6ebecdc20ec",
     "height": 792.0,
     "pages": [
       1,
@@ -371,7 +371,7 @@
       10
     ],
     "scope": "body",
-    "sha256": "27fc59db172b6dfb9bd46ac89dae09dacd6ebb38faf960eab915050006965883",
+    "sha256": "842758ed19eea0b4c51903466d783d550854fb39510f26edf08d0c9b87be914f",
     "source_sha256": "7cfd76280ff5be92d782c51dfce4ecab501bee112637940d3ed8ca9f9aa6852a",
     "title_zh": "SWE-ABS · 对抗式基准增强揭示了基于测试的评测中虚高的成功率",
     "width": 612.0
@@ -402,7 +402,7 @@
       20
     ],
     "scope": "full",
-    "sha256": "caa4ccb1c234abf74bd72206caef6e058aa2e09d3087bd2b3120c8245f2042ff",
+    "sha256": "1ab431ec5fee0b5001c22930c1dfeea46b52270209bcccb8058eb04c202618ff",
     "source_sha256": "2c7c91f3aab411df69d8ae2255dab111cf3109547e36ed12c8c38923a1021dce",
     "title_zh": "AgentSuite：用组件化基准审计流水线迈向更可靠的智能体评测",
     "width": 612.0
@@ -444,7 +444,7 @@
       31
     ],
     "scope": "full",
-    "sha256": "9883fce41679448719f969dba862a22f1a2fa527790f8764328de09b304f60a5",
+    "sha256": "0c1a54d2e0c2a9d77983f902ffc28365a1208da30723e906d33069e4967b6255",
     "source_sha256": "ce47855e80880a034152c7511e39798637ad744bfd244d0e6f0ced6ed1cf8e8f",
     "title_zh": "AI 基准中的离谱 Bug 以及去哪里找它们",
     "width": 612.0
@@ -466,7 +466,7 @@
       11
     ],
     "scope": "full",
-    "sha256": "498ad4e507b6939559a9bc79177613e33c6911461190c63224f06c2f8a1a5dfb",
+    "sha256": "4ecb30dee70ad7807f2448f663964c8cf34036fc2679857b39f95df54d51d7a4",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 594.96

@@ -6,6 +6,7 @@ dist/
 __pycache__/
 *.pyc
 .DS_Store
+*.miora
 .env
 .env.*
 !.env.example

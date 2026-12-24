@@ -8,12 +8,12 @@
 | --- | --- |
 | 论文记录 | 精读记录 `review.json` 和自动生成的 `README.md`，或译文简介 `brief.json` |
 | 短卡 | `card.json` |
-| 原文与中文阅读版 | `paper.pdf`、`zh.pdf` |
+| 原文附件与中文阅读版 | 必要时保留 `paper.pdf`（见下）、`zh.pdf` |
 | 译稿或解读 | `translation.json`、独立译本 `translation.pdf` 或 `guide.md` |
 
 [主题配置](config.json)和[收录提示词](prompts/)只用于演示库。[对照页清单](editions.json)记录阅读版与原文的页码对应。运行 `python scripts/kb.py queue` 可列出未完成精读的清单条目及本地任务。
 
-只有获准公开的原文附件才存入论文目录。官方下载的原文留在仓库根目录的 `.local/<id>/paper.pdf`，不提交或发布。[来源清单](sources.json)保留下载链接、日期、文件哈希和页数。网页继续使用原有的原文、译文和阅读版地址。
+官方下载的原文留在仓库根目录的 `.local/<id>/paper.pdf`，不提交或发布；有支持跨域读取的官方 PDF 直链时，网页对照页直接加载该直链（`source.attachment` 留空）。只有获准公开的用户上传附件（或无跨域直链的来源）才存入 `paper.pdf` 并发布到 `attachments/`。[来源清单](sources.json)保留下载链接、日期、文件哈希和页数。派生阅读版与译稿 PDF 在提交前用 `starter/typeset.py` 的 `compact_pdf` 做无损对象去重，避免重复嵌入字体膨胀仓库。
 
 ## 从源码运行
 
