@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ReRead: deterministic ingestion, evidence checks, and static publishing.
 
-Codex does the reading and writing. This program never calls a model or needs an API key.
+An AI assistant does the reading and writing. This program never calls a model or needs an API key.
 """
 from __future__ import annotations
 
@@ -372,7 +372,7 @@ def prepare(args, root=ROOT):
         "added_at": own["added_at"] if own else str(date.today()), "updated_at": str(date.today()),
         "source": source, "read_scope": "full", "sections": {k: {"text": "", "evidence": []} for k in SECTIONS},
         "evidence": [], "related": [],
-        "review": {"evidence_checked": False, "compression_checked": False, "reviewed_by": "Codex", "prompt_version": "1.7"},
+        "review": {"evidence_checked": False, "compression_checked": False, "reviewed_by": "AI assistant", "prompt_version": "1.7"},
     }
     if own and "rsi_evidence" in own:
         draft["rsi_evidence"] = own["rsi_evidence"]
@@ -889,7 +889,7 @@ def main():
     prep.add_argument("--pdf")
     prep.add_argument("--cached-pdf", help="使用已下载的 PDF，并保留官方 --url；本地副本不作为上传附件发布")
     prep.add_argument("--update", action="store_true")
-    fin = sub.add_parser("finalize", help="核验来源后收录 Codex 生成的卡片")
+    fin = sub.add_parser("finalize", help="核验来源后收录 AI 助手生成的卡片")
     fin.add_argument("--draft", required=True)
     fin.add_argument("--update", action="store_true")
     sub.add_parser("validate")

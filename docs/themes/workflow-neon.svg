@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 566" width="1180" height="566" shape-rendering="crispEdges" role="img" aria-labelledby="title desc" lang="zh-CN">
 <title id="title">ReRead 流程图 · 霓虹像素街 · Neon</title>
-<desc id="desc">把 PDF 或论文链接发给 Codex。它会带着你的问题读正文和图表，生成论文概括、中英对照 PDF，或两者都做。每篇论文在电脑上单独存放。你可以写下研究领域、不同类型论文的阅读重点和这篇论文想问的问题。</desc>
+<desc id="desc">把 PDF 或论文链接交给 AI 助手。它会带着你的问题读正文和图表，生成论文概括、中英对照 PDF，或两者都做。每篇论文在电脑上单独存放。你可以写下研究领域、不同类型论文的阅读重点和这篇论文想问的问题。</desc>
 <defs><style>
   text { font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
          font-weight:600; paint-order:stroke; stroke:#2d2156; stroke-width:3px; stroke-linejoin:round; }
@@ -931,7 +931,7 @@
 <rect x="18" y="18" width="3" height="3" fill="#120b2e"/>
 <rect x="21" y="18" width="3" height="3" fill="#120b2e"/>
 </g>
-<text x="376" y="306" class="label" text-anchor="middle">Codex 阅读</text>
+<text x="376" y="306" class="label" text-anchor="middle">AI 精读</text>
 <text x="376" y="334" class="sub" text-anchor="middle">带问题读正文图表</text>
 <g transform="translate(286 338)">
 <rect x="6" y="0" width="3" height="3" fill="#ffbe0b"/>

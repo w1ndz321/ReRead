@@ -35,6 +35,6 @@ python scripts/kb.py build
 python -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
-[交互设计](../docs/interaction.md) · [Codex 工作流](../starter/.agents/skills/reread/SKILL.md)
+[交互设计](../docs/interaction.md) · [AI 工作流](../starter/.agents/skills/reread/SKILL.md)
 
 项目代码采用 [MIT](../LICENSE) 许可。[PDF.js](../web/vendor/pdfjs/LICENSE) 和 [KaTeX](../starter/vendor/katex/LICENSE) 保留各自许可。示例论文与图表的权利归原权利人。

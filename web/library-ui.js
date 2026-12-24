@@ -42,7 +42,7 @@ function copyBlock(text, en, label) {
   const area = node("textarea");
   area.readOnly = true;
   area.value = text;
-  area.setAttribute("aria-label", en ? "Codex instructions" : "Codex 指令");
+  area.setAttribute("aria-label", en ? "AI assistant instructions" : "AI 助手指令");
   area.rows = text.length > 100 ? 5 : 3;
   const copy = action(label, async () => {
     try {
@@ -65,9 +65,9 @@ function starterDialog() {
   const prompt = en
     ? "Create an independent ReRead folder for my papers in this workspace. Use the empty starter at " + kit + ". Follow its AGENTS.md, install the local dependencies and open my empty library. Keep it private."
     : "请在当前工作区新建独立的「我的论文库」文件夹。从 " + kit + " 获取空白模板，按其中的 AGENTS.md 配置本地环境，启动并打开我的空书架。已有文件保留，资料只存本地。";
-  body.append(node("p", "hint", en ? "Open your chosen folder in Codex and send this instruction." :
-    "在 Codex 打开你想存放论文的位置，发送这段指令。"),
-    copyBlock(prompt, en, en ? "Copy for Codex" : "复制给 Codex"));
+  body.append(node("p", "hint", en ? "Open your chosen folder in an AI assistant that can access local files, then send this instruction." :
+    "在支持读写本地文件的 AI 工具中打开你想存放论文的位置，发送这段指令。"),
+    copyBlock(prompt, en, en ? "Copy for AI assistant" : "复制给 AI 助手"));
   const links = node("div", "dialog-links");
   const download = link(en ? "Download starter" : "下载空白模板", "reread-starter.zip");
   download.download = "reread-starter.zip";
@@ -124,12 +124,12 @@ async function preferencesDialog() {
 }
 
 function taskDialog(pid, mode, type, duplicate = false, focus = "", refresh = false) {
-  const body = dialogBody(duplicate ? "已找到相同原文" : "交给 Codex 阅读");
+  const body = dialogBody(duplicate ? "已找到相同原文" : "交给 AI 阅读");
   const prompt = "请在当前 ReRead 库中处理 " + pid + "，" +
     (type === "auto" ? "根据主要贡献选择论文类型" : "按" + paperTypes[type] + "类阅读") +
     "，生成" + readingModes[mode] + "。按库内 AGENTS.md 完成阅读、核对与预览，保留已有其他成果。" +
     (focus ? "\n本篇尤其关注 " + focus : "");
-  body.append(node("p","hint","在 Codex 中打开这个库的文件夹，发送指令。完成后刷新书架。"),
+  body.append(node("p","hint","在 AI 工具中打开这个库的文件夹，发送指令。完成后刷新书架。"),
     copyBlock(prompt, false, "复制任务"),
     link("打开原文 ↗", "papers/" + pid + "/paper.pdf", "local-original", true));
   if (refresh) $("library-dialog").addEventListener("close", () => {
@@ -184,7 +184,7 @@ function paperDialog(file, paper) {
 function showEmptyLibrary() {
   const hint = $("feedback");
   hint.replaceChildren(node("h2", "", "添加第一篇论文"),
-    node("p", "", "拖入 PDF，或在 Codex 中直接发送论文。"),
+    node("p", "", "拖入 PDF，或在 AI 工具中直接发送论文。"),
     action("选择 PDF", () => paperDialog(), "solid"));
 }
 
@@ -199,7 +199,7 @@ function showPersonalCard(paper, reader) {
   if (paper.edition) controls.append(link(t("对照阅读 →"),"#paper/" + paper.id + "/bilingual","action-bilingual"));
   controls.append(link(t("原文 PDF") + " ↗",resolvePdfUrl(paper),"action-secondary",true));
   if (paper.personal) {
-    const label = !card ? (paper.edition ? "生成短卡" : "交给 Codex") : !paper.edition ? "补充译稿" : "调整阅读任务";
+    const label = !card ? (paper.edition ? "生成短卡" : "交给 AI 整理") : !paper.edition ? "补充译稿" : "调整阅读任务";
     controls.append(action(label, () => paperDialog(null,paper), "solid"));
   } else controls.append(link(t("精读卡片"), "#paper/" + paper.id, "action-secondary"));
   head.append(controls);

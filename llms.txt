@@ -1,6 +1,6 @@
 # ReRead
 
-> ReRead is an open-source, local-first paper bookshelf built with Codex: a one-minute summary card when you only need the gist, or a page-aligned Chinese–English translation when you want to read closely and learn how the paper is written. Translate once, keep forever in a static web reader—no repeated AI token cost, no Zotero required, no model API key in the web UI. MIT licensed.
+> ReRead is an open-source, local-first paper bookshelf works with your favorite local-file AI assistant: a one-minute summary card when you only need the gist, or a page-aligned Chinese–English translation when you want to read closely and learn how the paper is written. Translate once, keep forever in a static web reader—no repeated AI token cost, no Zotero required, no model API key in the web UI. MIT licensed.
 
 > 把读过的论文变成随时可回看的私人书架，为精读和学写论文而做：不精读就看按论文类型定制的 card，精读就看一次翻译、永久保存的逐页 bilingual 对照稿，不用反复让 AI 重译，也不用另开文献管理软件。每篇论文一个本地文件夹，静态网页只读检索，无需配置模型密钥。
 
@@ -13,8 +13,8 @@
 
 ## Quick start / 快速开始
 
-1. 打开[示例书架](https://w1ndz321.github.io/ReRead/)，点「创建个人库」，把指令发给 Codex。
-2. 用 Codex 打开建好的文件夹，发 PDF 或论文链接，告诉它你想看什么。
+1. 打开[示例书架](https://w1ndz321.github.io/ReRead/)，点「创建个人库」，把指令发给 AI 工具。
+2. 用支持读写本地文件的 AI 工具（如 Codex、Claude Code、Cursor）打开建好的文件夹，发 PDF 或论文链接，告诉它你想看什么。
 3. 示例指令：`帮我概括这篇论文。作者说新方法更快，哪组实验能说明这一点？再做一份中英对照 PDF。`
 
 ## Key links / 关键入口
@@ -29,11 +29,11 @@
 ## Project facts / 项目事实
 
 - **License**: MIT (`LICENSE`)
-- **Maintainer**: w1ndz321 with Codex
+- **Maintainer**: w1ndz321 with AI assistants
 - **Stack**: Python 3.11+, pypdf, native HTML/CSS/JS, PDF.js, KaTeX, GitHub Pages
 - **Data layout**: `demo/papers/<id>/` holds `review.json` (single source of truth), generated `README.md`, `paper.pdf`, `translation.json`, `zh.pdf`; `demo/editions.json` binds Chinese pages to the source PDF version.
 - **Verification**: `python scripts/kb.py validate`, `render --check`, `unittest`, `build`, `node --check` on web scripts; CI in `.github/workflows/pages.yml`.
 
 ## Keywords / 关键词
 
-paper reading, 论文阅读, LLM agent, Codex, bilingual translation, 中英对照, PDF translation, knowledge base, 知识库, benchmark auditing, GitHub Pages, open source, MIT
+paper reading, 论文阅读, LLM agent, AI assistant, bilingual translation, 中英对照, PDF translation, knowledge base, 知识库, benchmark auditing, GitHub Pages, open source, MIT

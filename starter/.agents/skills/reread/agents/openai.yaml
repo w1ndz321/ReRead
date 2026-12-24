@@ -1,4 +1,4 @@
 interface:
   display_name: "ReRead 个人论文库"
-  short_description: "用 Codex 将论文整理成可回查原文的短卡，或生成逐页中文对照 PDF"
+  short_description: "用 AI 助手将论文整理成可回查原文的短卡，或生成逐页中文对照 PDF"
   default_prompt: "请用 $reread 按本库阅读偏好处理这篇论文并核对原文。"

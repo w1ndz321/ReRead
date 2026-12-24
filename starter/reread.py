@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ReRead personal library. Run inside the folder created by Codex."""
+"""ReRead personal library. Run inside the folder created by the AI assistant."""
 import argparse
 from pathlib import Path
 from library import Library, MODES, TYPES, LIMIT, download, require
