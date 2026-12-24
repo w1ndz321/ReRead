@@ -17,6 +17,51 @@ def page_size(page):
     return [round(w, 3), round(h, 3)]
 
 
+def source_layout(reader):
+    """Infer paper column count and outer text margin from source PDF glyph positions.
+
+    LaTeX papers keep a fixed column grid across pages (even a trailing page whose
+    right column is left blank), so pool line-start positions across the document.
+    """
+    pooled = []
+    for page in reader.pages:
+        w, h = float(page.cropbox.width), float(page.cropbox.height)
+        left = float(page.cropbox.left)
+        xs = []
+
+        def visitor(text, cm, tm, font_dict, font_size):
+            if text and text.strip():
+                # Map text space through tm then cm; pypdf font_size is in text units.
+                x = cm[0] * tm[4] + cm[2] * tm[5] + cm[4] - left
+                y = cm[1] * tm[4] + cm[3] * tm[5] + cm[5]
+                a, b = cm[0] * tm[0] + cm[2] * tm[1], cm[1] * tm[0] + cm[3] * tm[1]
+                scale = (a * a + b * b) ** 0.5
+                size = float(font_size or 0) * scale
+                if size >= 8.5 and h * 0.07 <= y <= h * 0.91 and scale and abs(b) / scale < 0.05:
+                    xs.append(x)
+
+        try:
+            page.extract_text(visitor_text=visitor)
+        except Exception:
+            continue
+        pooled.append((w, xs))
+    if not pooled:
+        return {"columns": 1, "margin_ratio": 0.084, "fallback": True}
+    l_count = sum(sum(1 for x in xs if 0.07 * w <= x <= 0.22 * w) for w, xs in pooled)
+    r_count = sum(sum(1 for x in xs if 0.48 * w <= x <= 0.53 * w) for w, xs in pooled)
+    columns = 2 if l_count + r_count >= 40 and r_count / max(1, l_count) >= 0.20 else 1
+    ref_w = pooled[0][0]
+    lefts = sorted(x * ref_w / w for w, xs in pooled for x in xs if 0.06 * w <= x <= 0.20 * w)
+    best_n, best_x, j = 0, ref_w * 0.084, 0
+    for i, x in enumerate(lefts):
+        while x - lefts[j] > 4:
+            j += 1
+        if i - j + 1 > best_n:
+            best_n, best_x = i - j + 1, x
+    margin_ratio = max(0.06, min(0.20, best_x / ref_w))
+    return {"columns": columns, "margin_ratio": margin_ratio, "fallback": False}
+
+
 def markup(folder, raw):
     from markdown_it import MarkdownIt
     # Embed only a crop of this page or a file in this paper's figures folder.
@@ -48,7 +93,9 @@ def markup(folder, raw):
 
     require("REREADPART" not in raw, "稿件含保留标识。")
     raw = re.sub(r"!\[([^\]\n]*)\]\(([^)\n]+)\)", image, raw)
-    raw = re.sub(r"(?<!\\)\$\$[\s\S]+?\$\$|(?<!\\)\$[^\n$]+\$", math, raw)
+    # Pandoc-style inline math: closing $ is not followed by a digit, so currency
+    # amounts like "$30 and $18.3" stay plain text instead of pairing as math.
+    raw = re.sub(r"(?<!\\)\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^\n$]+?(?<!\s)\$(?!\d)", math, raw)
     parser = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
     text = parser.render(raw)
     return re.sub(r"REREADPART(\d+)END", lambda m: parts[int(m[1])-1], text)
@@ -59,21 +106,25 @@ CSS = """
 html,body{margin:0;background:white;color:#182622;print-color-adjust:exact}
 article{position:relative;break-after:page;overflow:hidden}
 article:last-child{break-after:auto}
-main{font:11pt/1.58 "Times New Roman","Songti SC","Noto Serif CJK SC","Microsoft YaHei",serif;
- text-align:justify;display:flow-root;column-gap:1.4em;overflow-wrap:anywhere}
+main{font:11pt/1.32 "Times New Roman","Songti SC","Noto Serif CJK SC","Microsoft YaHei",serif;
+ text-align:justify;display:flow-root;column-gap:1.5em;overflow-wrap:anywhere}
 h1,h2,h3,h4,strong,th{font-family:Arial,"PingFang SC","Noto Sans CJK SC",sans-serif}
-h1,h2,h3,h4{line-height:1.35;margin:.65em 0 .45em;break-after:avoid;text-align:left}
-h1{text-align:center;column-span:all;font-size:1.63em;margin:0 0 .85em}
-h2{font-size:1.23em}h3,h4{font-size:1.06em}
-p,ul,ol{margin:0 0 .55em;orphans:2;widows:2}
-ol,ul{padding-left:1.45em}
+h1,h2,h3,h4{line-height:1.3;margin:.6em 0 .4em;break-after:avoid;text-align:left}
+h1{text-align:center;column-span:all;font-size:1.58em;margin:0 0 .75em}
+h2{font-size:1.2em}h3,h4{font-size:1.05em}
+p,ul,ol{margin:0 0 .48em;orphans:2;widows:2}
+ol,ul{padding-left:1.4em}
 figure,table,p:has(>img),.tex[data-display="2"]{break-inside:avoid;column-span:all}
-img{display:block;margin:.45em auto;max-width:100%;max-height:31em}
-table{border-collapse:collapse;width:100%;font-size:.84em;line-height:1.4;text-align:left;margin:.6em auto}
-th,td{padding:.3em .4em;border-bottom:.5pt solid #b8c8c3}th{background:#edf4f2}
-code,pre{white-space:pre-wrap;font: .88em/1.4 monospace}
-.tex[data-display="2"]{display:block;text-align:center;margin:.6em auto}
-footer{position:absolute;left:0;right:0;text-align:center;bottom:2.7%;font:9pt Arial;color:#53645f}
+img{display:block;margin:.4em auto;max-width:100%;max-height:31em}
+table{border-collapse:collapse;width:100%;font-size:.8em;line-height:1.3;text-align:left;margin:.5em auto}
+th,td{padding:.24em .34em;border-bottom:.5pt solid #b8c8c3}th{background:#edf4f2}
+main.tight table{font-size:.74em;line-height:1.22}main.tight th,td{padding:.18em .25em}
+main.tight p,main.tight ul,main.tight ol{margin-bottom:.3em}
+main.tight h2,main.tight h3,main.tight h4{margin:.35em 0 .22em}
+main.tight table{margin:.32em auto}
+code,pre{white-space:pre-wrap;font: .86em/1.3 monospace}
+.tex[data-display="2"]{display:block;text-align:center;margin:.5em auto}
+footer{position:absolute;left:0;right:0;text-align:center;bottom:3.6%;font:9pt Arial;color:#53645f}
 """
 CLIP = """async () => {
   const pdfjs = await import('/pdf.min.mjs');
@@ -104,18 +155,34 @@ FIT = """async () => {
   const bad = [];
   for(const main of document.querySelectorAll('main')) {
     const box = main.parentElement;
-    const fits = size => {
-      main.style.fontSize=size+'pt';
+    const fits = () => {
       const rect=main.getBoundingClientRect();
       return rect.bottom<=box.querySelector('footer').getBoundingClientRect().top-12 &&
         main.scrollWidth<=main.clientWidth+2;
     };
-    let a=7.5,b=12.6;
+    const tryFit = (size, leading, tight) => {
+      main.classList.toggle('tight', tight);
+      main.style.fontSize=size+'pt';
+      main.style.lineHeight=String(leading);
+      return fits();
+    };
+    let a=7.5,b=12.4;
     for(let i=0;i<11;i++) {
       const x=(a+b)/2;
-      if(fits(x)) a=x; else b=x;
+      if(tryFit(x,1.32,false)) a=x; else b=x;
     }
-    if(!fits(a)) bad.push(box.dataset.page);
+    if(!tryFit(a,1.32,false)) {
+      let ok = false;
+      for(const [fsize, llo, lhi] of [[7.5,1.1,1.32],[7.0,1.06,1.18]]) {
+        let hi=lhi;
+        for(let i=0;i<10;i++) {
+          const x=(llo+hi)/2;
+          if(tryFit(fsize,x,true)) hi=x;
+        }
+        if(tryFit(fsize,hi,true)) { ok = true; break; }
+      }
+      if(!ok) bad.push(box.dataset.page);
+    }
   }
   return bad;
 }"""
@@ -144,14 +211,20 @@ def render(folder, pages, source, title):
     except ImportError as error:
         raise ValueError("精译需安装 translation-requirements.txt 和 Chromium。") from error
     styles, text = [CSS], []
+    layout = source_layout(source)
     for p, original in zip(pages, source.pages, strict=True):
         p["size"] = page_size(original)
         w, h = p["size"]
         n = p["page"]
+        # Column count and outer measure follow the original PDF; never widen or
+        # split a single-column source into two columns just to fit more text.
+        cols = p.get("columns", layout["columns"]) if layout["fallback"] else layout["columns"]
+        p["columns"] = cols
         styles.append(f"@page sheet{n} {{size:{w}pt {h}pt;margin:0}}")
-        geom = f"page:sheet{n};width:{w-1}pt;height:{h-1}pt;padding:{h*.073}pt {w*.084}pt 0"
+        geom = (f"page:sheet{n};width:{w-1}pt;height:{h-1}pt;"
+                f"padding:{h*.08}pt {w*layout['margin_ratio']}pt 0")
         content = markup(folder, p["markdown"])
-        text.append(f'<article data-page="{n}" style="{geom}"><main style="column-count:{p.get("columns",1)}">'
+        text.append(f'<article data-page="{n}" style="{geom}"><main style="column-count:{cols}">'
                     f'{content}</main><footer>{n}</footer></article>')
     document = ('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>' + html.escape(title)
                 + '</title><style>' + "\n".join(styles) + '</style><body>' + "".join(text) + '</body></html>')

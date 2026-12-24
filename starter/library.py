@@ -185,7 +185,7 @@ class Library:
                 {"heading": "", "text": "", "page": 1, "quote": ""}], "claims": [], "reviewed": False})
         if mode != "card" and not (temp / "translation.json").exists():
             put(temp / "translation.json", {"pages": [
-                {"page": n, "kind": "text", "columns": 1, "markdown": "", "quote": ""}
+                {"page": n, "kind": "text", "markdown": "", "quote": ""}
                 for n in range(1, len(pages)+1)], "reviewed": False})
         return str(temp / "instructions.md")
 

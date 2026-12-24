@@ -220,3 +220,47 @@ class CompactPdfTest(unittest.TestCase):
         self.assertLessEqual(len(out), len(raw))
         self.assertEqual(len(PdfReader(BytesIO(out)).pages), 2)
         self.assertEqual(compact_pdf(b"not a pdf"), b"not a pdf")
+
+
+class SourceLayoutTest(unittest.TestCase):
+    def fake_reader(self, cols_enabled):
+        class Page:
+            cropbox = type("Box", (), {"width": 612.0, "height": 792.0, "left": 0.0})()
+
+            def extract_text(self, visitor_text=None):
+                for col, enabled in enumerate(cols_enabled):
+                    if not enabled:
+                        continue
+                    x0 = 108 if col == 0 else 320
+                    for y in range(700, 100, -12):
+                        visitor_text("a full body text line of words here", [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, x0, y], None, 10.0)
+
+        class Reader:
+            pages = [Page() for _ in range(4)]
+
+        return Reader()
+
+    def test_detects_single_column_and_margin(self):
+        from starter.typeset import source_layout
+        layout = source_layout(self.fake_reader([True, False]))
+        self.assertEqual(layout["columns"], 1)
+        self.assertAlmostEqual(layout["margin_ratio"], 108 / 612, places=3)
+
+    def test_detects_two_columns(self):
+        from starter.typeset import source_layout
+        # Second column starts at x=320/612 = 0.523 in the right-line-start band.
+        reader = self.fake_reader([True, True])
+        layout = source_layout(reader)
+        self.assertEqual(layout["columns"], 2)
+
+    def test_currency_dollars_are_not_math(self):
+        import tempfile
+        from pathlib import Path
+        from starter.typeset import markup
+        with tempfile.TemporaryDirectory() as tmp:
+            out = markup(Path(tmp), r"成本从 $30 降至 $18.3，时薪 $7.5。公式 $x^2$ 保留。")
+        self.assertIn("$30", out)
+        self.assertIn("$18.3", out)
+        self.assertIn("$7.5", out)
+        self.assertEqual(out.count('class="tex"'), 1)
+        self.assertIn("x^2", out)

@@ -13,7 +13,7 @@
 
 [主题配置](config.json)和[收录提示词](prompts/)只用于演示库。[对照页清单](editions.json)记录阅读版与原文的页码对应。运行 `python scripts/kb.py queue` 可列出未完成精读的清单条目及本地任务。
 
-官方下载的原文留在仓库根目录的 `.local/<id>/paper.pdf`，不提交或发布；有支持跨域读取的官方 PDF 直链时，网页对照页直接加载该直链（`source.attachment` 留空）。只有获准公开的用户上传附件（或无跨域直链的来源）才存入 `paper.pdf` 并发布到 `attachments/`。[来源清单](sources.json)保留下载链接、日期、文件哈希和页数。派生阅读版与译稿 PDF 在提交前用 `starter/typeset.py` 的 `compact_pdf` 做无损对象去重，避免重复嵌入字体膨胀仓库。
+官方下载的原文留在仓库根目录的 `.local/<id>/paper.pdf`，不提交或发布；有支持跨域读取的官方 PDF 直链时，网页对照页直接加载该直链（`source.attachment` 留空）。只有获准公开的用户上传附件（或无跨域直链的来源）才存入 `paper.pdf` 并发布到 `attachments/`。[来源清单](sources.json)保留下载链接、日期、文件哈希和页数。派生阅读版与译稿 PDF 在提交前用 `starter/typeset.py` 的 `compact_pdf` 做无损对象去重，避免重复嵌入字体膨胀仓库；`typeset` 按原文 PDF 自动匹配单/双栏栏数与左右版心边距，不随字数多少改动栏数。
 
 ## 从源码运行
 

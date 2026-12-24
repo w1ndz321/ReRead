@@ -46,7 +46,7 @@
     "width": 612.0
   },
   "causcibench": {
-    "content_sha256": "73e3e389ae9fcb430f8dfbc58853913d28b315b713674260dd7d0f235e44e205",
+    "content_sha256": "b0fdee5756b901ab9ec1cde10793dd162cea7527a5cf821d2d90926e82aa6c8a",
     "height": 792.0,
     "pages": [
       1,
@@ -104,7 +104,7 @@
       53
     ],
     "scope": "annotated",
-    "sha256": "88cc2794e8ec225dcb625a5a623315e1ce86dfafdde5ec1b9e16381f26d6a1a0",
+    "sha256": "c503063d1ed48628e27414e2080eb515966e8985e4fd1765eeffd0517bf70157",
     "source_sha256": "d2023d390e33c120c5ddcb6b8d29aae021671877864a21241fc55a407b01e3cc",
     "title_zh": "CauSciBench：大语言模型能否在真实科学研究中自动完成因果推断？",
     "width": 612.0
@@ -182,7 +182,7 @@
     "width": 612.0
   },
   "dsgym": {
-    "content_sha256": "8dc811ec496e8797e22b5e43f32d5c103f63e956c55969d4fc082f313749e02f",
+    "content_sha256": "f724beb5da0a4605d253744abe908827ad96abf4c924934dd9b59953b20cf3c3",
     "height": 792.0,
     "pages": [
       1,
@@ -224,7 +224,7 @@
       37
     ],
     "scope": "full",
-    "sha256": "77185a1b45551f38c8e0f29000b51ed8625e29290a076924cacb054651ffa585",
+    "sha256": "13190cf3a6c586a7bc40b2d3107a9d6a96473842888c32c09228ac24d740fcff",
     "source_sha256": "f7952e98bfbf69cd3900103013fe7b2e8ac4bdc1a5b7af8041009dfa117cfae1",
     "title_zh": "DSGym · 用于评估和训练数据科学智能体的综合框架",
     "width": 612.0
@@ -377,7 +377,7 @@
     "width": 612.0
   },
   "agentsuite": {
-    "content_sha256": "f8b3a5ebbb74bb2b016b734b1868da81f1f219726311ce537764376a39217649",
+    "content_sha256": "61487388af30431ee47738b119f1a129ec0fd50cae5e94c8add5875c4b2b9d5b",
     "height": 792.0,
     "pages": [
       1,
@@ -402,7 +402,7 @@
       20
     ],
     "scope": "full",
-    "sha256": "1ab431ec5fee0b5001c22930c1dfeea46b52270209bcccb8058eb04c202618ff",
+    "sha256": "19b2278f7aca913411b0694952562e28da6a4c273e45f089d8133c6224811ca7",
     "source_sha256": "2c7c91f3aab411df69d8ae2255dab111cf3109547e36ed12c8c38923a1021dce",
     "title_zh": "AgentSuite：用组件化基准审计流水线迈向更可靠的智能体评测",
     "width": 612.0
@@ -450,7 +450,7 @@
     "width": 612.0
   },
   "unfair-evaluators": {
-    "content_sha256": "bfdce09be1d6cb4566e03bc6e8a76c86fc455917ff667067eb9598dfe07d81e0",
+    "content_sha256": "e92fdbc3870b615279d08ac7102b7b96707b07e5c11590fb6e237366ad55c014",
     "height": 841.92,
     "pages": [
       1,
@@ -466,13 +466,13 @@
       11
     ],
     "scope": "full",
-    "sha256": "4ecb30dee70ad7807f2448f663964c8cf34036fc2679857b39f95df54d51d7a4",
+    "sha256": "240a7fdbd1ff48496470ad94b87a742d2e3166a20bb939f4788474a754353401",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 594.96
   },
   "ard-review": {
-    "content_sha256": "14bfbedca260b0bd6878d26f63c944dc5e1dab524af667965b0eebbb6b65ae4a",
+    "content_sha256": "b9d4fb823dc1e7832f37ecbec1ab3c8f29877a4dd701fcc136f57f90f14b3269",
     "height": 792.0,
     "pages": [
       1,
@@ -500,7 +500,7 @@
       23
     ],
     "scope": "full",
-    "sha256": "60d69e084888509df8d0468a40ba46c34cc7c375939c374f44461a4d537646a6",
+    "sha256": "f754b4bcf0b7ab4fc49d5a0f8adf9ad5cc845e6222ee01dab989e347698de251",
     "source_sha256": "f88f3ac0ad46de72977a3367ceda67c9cbe13ef2f02a26003bb4c83f4f320250",
     "title_zh": "ARD-Review：生成准确、合理且多样的 AI 审稿意见",
     "width": 612.0
