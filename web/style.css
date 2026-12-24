@@ -184,8 +184,8 @@ summary:focus-visible {
 }
 
 .mark {
-  width: 28px;
-  height: 40px;
+  width: 26px;
+  height: 34px;
   flex: 0 0 auto;
 }
 
@@ -1355,8 +1355,8 @@ footer {
   }
 
   .mark {
-    width: 21px;
-    height: 30px;
+    width: 20px;
+    height: 26px;
   }
 
   .header-links {
