@@ -30,8 +30,8 @@
 ## 背后怎么做的
 
 <picture>
-  <source media="(max-width: 680px)" srcset="docs/workflow-mobile.svg?v=2">
-  <img src="docs/workflow.svg?v=2" alt="把 PDF 或链接交给 AI 助手，生成 card 或逐页 bilingual 对照 PDF。每篇论文一个文件夹，研究领域和阅读重点可以自己设置。">
+  <source media="(max-width: 680px)" srcset="docs/workflow-mobile.svg?v=3">
+  <img src="docs/workflow.svg?v=3" alt="把 PDF 或链接交给 AI 助手，生成 card 或逐页 bilingual 对照 PDF。每篇论文一个文件夹，研究领域和阅读重点可以自己设置。">
 </picture>
 
 不同类型的论文看的重点不一样：方法类看动机、做法、有效性证明和实验结果；基准类看它解决什么问题、新意在场景还是评测方式；发现类看主图主表，顺便看有没有别的解释。这些默认提示词都可以改。
