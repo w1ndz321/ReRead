@@ -1,5 +1,7 @@
 # ReRead
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE) [![Validate and publish](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml/badge.svg?style=for-the-badge)](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml) [![Live demo](https://img.shields.io/badge/site-live-1f6feb?style=for-the-badge)](https://w1ndz321.github.io/ReRead/)
+
 <picture>
   <source media="(max-width: 680px)" srcset="docs/workflow-mobile.svg">
   <img src="docs/workflow.svg" alt="把 PDF 或链接发给 Codex，生成论文概括或中英对照 PDF。每篇论文一个文件夹，研究领域和阅读重点可以自己设置。">
