@@ -1,8 +1,8 @@
 # ReRead
 
-> ReRead is an open-source, local-first paper bookshelf works with your favorite local-file AI assistant: a one-minute summary card when you only need the gist, or a page-aligned Chinese–English translation when you want to read closely and learn how the paper is written. Translate once, keep forever in a static web reader—no repeated AI token cost, no Zotero required, no model API key in the web UI. MIT licensed.
+> ReRead is an open-source local paper library maintained with AI tools: short summary cards when you only need the gist, or page-aligned Chinese–English translations for close reading. Translations are saved as static web pages on your own computer, so papers you have already read and translated can be opened directly next time—no repeated translation, no Zotero, no model API key needed to browse. MIT licensed.
 
-> 把读过的论文变成随时可回看的私人书架，为精读和学写论文而做：不精读就看按论文类型定制的 card，精读就看一次翻译、永久保存的逐页 bilingual 对照稿，不用反复让 AI 重译，也不用另开文献管理软件。每篇论文一个本地文件夹，静态网页只读检索，无需配置模型密钥。
+> 用 AI 工具维护一个本地论文库：不精读就看 card，精读就看逐页 bilingual 对照。读过的、翻译过的论文都存在本地静态网页里，下次直接打开就能看，不用反复重译，也不用另开 Zotero。
 
 ## What it does / 核心能力
 
