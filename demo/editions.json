@@ -470,5 +470,39 @@
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 594.96
+  },
+  "ard-review": {
+    "content_sha256": "14bfbedca260b0bd6878d26f63c944dc5e1dab524af667965b0eebbb6b65ae4a",
+    "height": 792.0,
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "scope": "full",
+    "sha256": "60d69e084888509df8d0468a40ba46c34cc7c375939c374f44461a4d537646a6",
+    "source_sha256": "f88f3ac0ad46de72977a3367ceda67c9cbe13ef2f02a26003bb4c83f4f320250",
+    "title_zh": "ARD-Review：生成准确、合理且多样的 AI 审稿意见",
+    "width": 612.0
   }
 }

@@ -454,5 +454,13 @@
     "file": ".local/causcibench/paper.pdf",
     "downloaded_at": "2026-12-24",
     "source_url": "https://raw.githubusercontent.com/mlresearch/v306/main/assets/acharya26a/acharya26a.pdf"
+  },
+  "ard-review": {
+    "url": "https://arxiv.org/pdf/2612.19869v1",
+    "source_url": "https://arxiv.org/pdf/2612.19869v1",
+    "sha256": "f88f3ac0ad46de72977a3367ceda67c9cbe13ef2f02a26003bb4c83f4f320250",
+    "page_count": 23,
+    "file": ".local/ard-review/paper.pdf",
+    "downloaded_at": "2026-12-24"
   }
 }
