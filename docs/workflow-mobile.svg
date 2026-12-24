@@ -121,7 +121,7 @@
 <rect x="64" y="15" width="292" height="30" fill="#fff1cf" stroke="#9b6239" stroke-width="2"/>
 <text x="210" y="36" class="banner" text-anchor="middle" style="font-size:17px;stroke:#fff1cf">◆ ReRead · 论文小屋 ◆</text>
 <rect x="34" y="92" width="4" height="382" fill="#c9bfa8"/>
-<rect x="18" y="86" width="26" height="24" fill="#5b3a29"/><rect x="21" y="89" width="20" height="18" fill="#8fd14f"/><text x="31" y="103" class="num" text-anchor="middle">1</text>
+<rect x="18" y="86" width="30" height="28" fill="#5b3a29"/><rect x="21" y="89" width="24" height="22" fill="#8fd14f"/><text x="33" y="106" class="num" text-anchor="middle">1</text>
 <rect x="56" y="84" width="64" height="60" fill="#e6f6ff" stroke="#4b93c9" stroke-width="3"/>
 <g transform="translate(62 90)">
 <rect x="12" y="0" width="3" height="3" fill="#5b3a29"/>
@@ -298,7 +298,7 @@
 <rect x="9" y="9" width="3" height="3" fill="#ffd25a"/>
 <rect x="6" y="12" width="3" height="3" fill="#ffd25a"/>
 </g>
-<rect x="18" y="172" width="26" height="24" fill="#5b3a29"/><rect x="21" y="175" width="20" height="18" fill="#8fd14f"/><text x="31" y="189" class="num" text-anchor="middle">2</text>
+<rect x="18" y="172" width="30" height="28" fill="#5b3a29"/><rect x="21" y="175" width="24" height="22" fill="#8fd14f"/><text x="33" y="192" class="num" text-anchor="middle">2</text>
 <rect x="56" y="170" width="64" height="60" fill="#eaf9df" stroke="#5aa832" stroke-width="3"/>
 <g transform="translate(62 176)">
 <rect x="21" y="0" width="3" height="3" fill="#ffd25a"/>
@@ -468,7 +468,7 @@
 <rect x="9" y="9" width="3" height="3" fill="#ffd25a"/>
 <rect x="6" y="12" width="3" height="3" fill="#ffd25a"/>
 </g>
-<rect x="18" y="258" width="26" height="24" fill="#5b3a29"/><rect x="21" y="261" width="20" height="18" fill="#8fd14f"/><text x="31" y="275" class="num" text-anchor="middle">3</text>
+<rect x="18" y="258" width="30" height="28" fill="#5b3a29"/><rect x="21" y="261" width="24" height="22" fill="#8fd14f"/><text x="33" y="278" class="num" text-anchor="middle">3</text>
 <text x="56" y="278" class="label" style="font-size:19px">card / bilingual</text>
 <rect x="56" y="292" width="344" height="54" fill="#fff3cf" stroke="#5b3a29" stroke-width="3"/>
 <g transform="translate(66 296)">
@@ -835,7 +835,7 @@
 <rect x="12" y="12" width="3" height="3" fill="#ff9eb5"/>
 <rect x="9" y="15" width="3" height="3" fill="#ff9eb5"/>
 </g>
-<rect x="18" y="424" width="26" height="24" fill="#5b3a29"/><rect x="21" y="427" width="20" height="18" fill="#8fd14f"/><text x="31" y="441" class="num" text-anchor="middle">4</text>
+<rect x="18" y="424" width="30" height="28" fill="#5b3a29"/><rect x="21" y="427" width="24" height="22" fill="#8fd14f"/><text x="33" y="444" class="num" text-anchor="middle">4</text>
 <rect x="56" y="422" width="64" height="60" fill="#eaf9df" stroke="#5aa832" stroke-width="3"/>
 <g transform="translate(62 428)">
 <rect x="6" y="3" width="3" height="3" fill="#5b3a29"/>
