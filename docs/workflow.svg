@@ -3,7 +3,7 @@
 用 AI 整理论文
 </title>
 <desc id="desc">
-把 PDF 或论文链接交给 AI 助手。它会带着你的问题读正文和图表，生成论文概括、中英对照 PDF，或两者都做。每篇论文在电脑上单独存放。你可以写下研究领域、不同类型论文的阅读重点和这篇论文想问的问题。
+把 PDF 或论文链接交给 AI 助手。它会带着你的问题读正文和图表，生成论文概括、中英对照 PDF，或两者都做。每篇论文在电脑上单独存放。你可以写下论文主题、不同类型论文的论文分类和这篇论文想问的问题。
 </desc>
 <defs>
 <style>
@@ -652,10 +652,10 @@ Aa / 中
 <path fill="#ffd43b" d="M8 0h4v4h-4zM4 4h12v4h-12zM0 8h20v4h-20zM4 12h12v4h-12zM8 16h4v4h-4z"/>
 </g>
 <text x="402" y="460" class="pill">
-研究领域
+论文主题
 </text>
 <text x="348" y="490" class="sub">
-我关心什么问题
+自由选择研究方向
 </text>
 <g transform="translate(526 444)">
 <path fill="#e03131" d="M6 0h6v3h-6z"/>
@@ -683,10 +683,10 @@ Aa / 中
 <path fill="#e03131" d="M8 8h20v4h-20zM4 12h20v4h-20zM8 16h12v4h-12zM12 20h4v4h-4z"/>
 </g>
 <text x="662" y="460" class="pill">
-阅读重点
+论文分类
 </text>
 <text x="608" y="490" class="sub">
-按论文类型调整
+自由设置分类标签
 </text>
 <g transform="translate(786 444)">
 <path fill="#3b2314" d="M6 0h18v3h-18zM3 3h3v3h-3z"/>
@@ -715,10 +715,10 @@ Aa / 中
 <path fill="#1b5e3a" d="M16 24h4v4h-4z"/>
 </g>
 <text x="922" y="460" class="pill">
-单篇问题
+速览信息
 </text>
 <text x="868" y="490" class="sub">
-带着问题去精读
+自由设置 card 内容
 </text>
 <g transform="translate(1068 444)">
 <path fill="#ffd43b" d="M9 0h6v3h-6zM0 3h24v3h-24zM3 6h18v3h-18zM6 9h3v3h-3zM15 9h3v3h-3z"/>

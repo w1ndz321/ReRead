@@ -440,7 +440,7 @@ bilingual 精读
 <path fill="#1b5e3a" d="M12 18h3v3h-3z"/>
 </g>
 <text x="36" y="568" class="pill" style="font-size:15px">
-研究领域  ·  阅读重点  ·  单篇问题
+论文主题  ·  论文分类  ·  速览信息
 </text>
 <path fill="#ffffff" d="M62 80h52v4h-52zM72 77h21v3h-21zM84 78h20v2h-20zM62 166h52v4h-52zM72 163h21v3h-21zM84 164h20v2h-20zM62 416h52v4h-52zM72 413h21v3h-21zM84 414h20v2h-20z"/>
 <path fill="#e03131" d="M30 0h10v2h-10zM28 2h2v2h-2z"/>
