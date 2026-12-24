@@ -1,4 +1,4 @@
-# ReRead
+# ReRead: saving your tokens on re-translating papers
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE) [![Validate and publish](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml/badge.svg?style=for-the-badge)](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml) [![Live demo](https://img.shields.io/badge/site-live-1f6feb?style=for-the-badge)](https://w1ndz321.github.io/ReRead/)
 
