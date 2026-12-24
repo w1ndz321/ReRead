@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "id": "unfair-evaluators",
+  "origin": "user",
+  "title": "Large Language Models are not Fair Evaluators",
+  "authors": [
+    "Peiyi Wang",
+    "Lei Li",
+    "Liang Chen",
+    "Zefan Cai",
+    "Dawei Zhu",
+    "Binghuai Lin",
+    "Yunbo Cao",
+    "Lingpeng Kong",
+    "Qi Liu",
+    "Tianyu Liu",
+    "Zhifang Sui"
+  ],
+  "year": 2024,
+  "paper_type": "method",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "tags": [
+    "LLM-as-a-judge",
+    "positional bias",
+    "evaluation calibration",
+    "human-in-the-loop",
+    "FairEval",
+    "Vicuna benchmark"
+  ],
+  "one_liner": "发现 GPT-4 与 ChatGPT 作裁判时偏好特定呈现位置、仅交换两条候选回答顺序即可翻转结论，并用以先给证据再打分、双向位置平均与人机协同三类校准降低偏差。",
+  "subtopics": [
+    "eval-validity"
+  ],
+  "collections": [],
+  "classification_reason": "揭示 LLM 作为评测裁判时的位置偏差并提出校准方法，属于评测方法与有效性（评分与验证器可靠性）研究；对象是成对比较评测协议而非具体科学领域基准或智能体任务轨迹。",
+  "added_at": "2026-12-24",
+  "updated_at": "2026-12-24",
+  "source": {
+    "url": "https://aclanthology.org/2024.acl-long.511/",
+    "sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
+    "format": "pdf",
+    "page_count": 11,
+    "attachment": "attachments/unfair-evaluators.pdf"
+  },
+  "read_scope": "full",
+  "sections": {
+    "problem": {
+      "text": "用 GPT-4、ChatGPT 等 LLM 充当裁判给候选回答打分与排序，已成为替代昂贵人工评测的常用范式（如 Vicuna 评测流水线）。但 LLM 对提示词措辞与输入顺序高度敏感：仅交换两条候选回答在上下文中的呈现顺序，就可能翻转比较结论，使排行榜可被轻易操纵。作者给出极端例子：以 ChatGPT 为裁判时，Vicuna-13B 在 80 道测试题中的 66 道能“击败” ChatGPT；而 Vicuna 模板里明明写了“确保回答呈现顺序不影响判断”。",
+      "evidence": [
+        "e1",
+        "e5"
+      ]
+    },
+    "gap": {
+      "text": "传统 BLEU/ROUGE 及 BERTScore/BARTScore 难以充分衡量生成回答与人类意图的对齐，人工评测虽最准确却成本高、耗时长；LLM 裁判填补了效率空白，其作为评测器的可靠性却缺少系统检验。既有 Vicuna 模板要求模型先输出分数再解释，而自回归模型事后生成的解释并不能支撑先前给出的结论，进一步放大了位置偏差。",
+      "evidence": [
+        "e5",
+        "e2"
+      ]
+    },
+    "method": {
+      "text": "作者先定义位置偏差与冲突率：对每个样本 $(q,r_1,r_2)$ 分别查询 $T(q,r_1,r_2)$ 与 $T(q,r_2,r_1)$，冲突率为两次判定不同的比例。随后提出三项校准策略。(1) 多重证据校准（MEC）：改写模板让模型先产出评价证据再给分（EC 模板），并对同一查询采样 $k$ 份证据与分数做集成。(2) 平衡位置校准（BPC）：把两条回答在两个位置各评一次，最终分数 $CS_R=\\sum_{i=1}^{k}(S_R^i+S_R^{\\prime i})/(2k)$，取均分高者胜。(3) 人在环路校准（HITLC）：基于 MEC 与 BPC 的 $2k$ 个胜负平判定计算平衡位置多样性熵（BPDE），选出分歧最大的 top-$\\beta$ 样本交人工标注，其余沿用 LLM 结果。",
+      "evidence": [
+        "e7",
+        "e10",
+        "e11",
+        "e12"
+      ]
+    },
+    "trace": {
+      "text": "以 Vicuna Benchmark 中“Vicuna-13B vs. ChatGPT”为例：GPT-4 作裁判、Vicuna-13B 放在 Assistant 1 时胜率 51.3%，放到 Assistant 2 时降至 23.8%，冲突率 37/80=46.3%；换成 ChatGPT 作裁判则更极端，Vicuna-13B 在位置 1 胜率仅 2.5%，在位置 2 高达 82.5%，冲突 66/80=82.5%。改用 MEC+BPC 后，两条回答都经历两个位置且先给证据再打分，位置偏好被平均抵消；若 BPDE 显示某题多次判定仍分歧大，就交给人工复核。",
+      "evidence": [
+        "e6",
+        "e8",
+        "e11"
+      ]
+    },
+    "inputs_outputs": {
+      "text": "输入是问题 $q$ 与两条候选回答 $(r_1,r_2)$、评测模板（SCORING 打分模板或 COMPARING 直接比较模板）以及一组 LLM 裁判（OpenAI API 的 gpt-4 与 gpt-3.5-turbo）。输出是每条回答的证据文本与 1–10 分、校准后分数、胜/平/负判定、冲突率，以及 BPDE 选出需人工复核的样本清单；作者开源工具包 FairEval 与人工标注。评估指标为与 3 名标注者多数投票结果的一致准确率与 Cohen's Kappa 相关系数，并报告 API 与人工费用。",
+      "evidence": [
+        "e3",
+        "e13",
+        "e14"
+      ]
+    },
+    "results": {
+      "text": "人工标注覆盖 Vicuna Benchmark 80 题、9 类问题，单题平均 3 分钟、每位标注者约 30 美元，三人平均准确率 71.7%、Kappa 0.54。在 SCORING 模板上，GPT-4 的 VANILLA 基线仅 52.7%/0.24（$2.00），EC(k=1) 56.5%/0.29，MEC(k=3) 58.7%/0.30，MEC(k=6) 60.9%/0.33，MEC(k=3)+BPC(k=3) 62.5%/0.37（$6.38）；ChatGPT 对应为 44.4%/0.06 → 58.8%/0.31（$0.34），准确率提升 14.3%、Kappa 从 0.06 升至 0.31。相同预算下 MEC(3)+BPC(3) 优于 MEC(6)，说明 BPC 确实抵消了位置偏差。加入 β=20% 的 HITLC 后，GPT-4 达 73.8%/0.56（$23.1），ChatGPT 达 71.3%/0.52（$18.3），均达到或超过人类平均，且 ChatGPT 成本较全人工 $30 降低 39%。消融显示 k=3 性价比最佳，温度 0.2 或 1.4 均次优。BPDE 在相同 6 次判定预算下优于随机抽样与普通多样性熵。换用直接比较的 COMPARING 模板，VANILLA 为 50.2%/0.18、冲突率 50.0%，MEC+BPC 提至 60.0%/0.35，并缩小两种模板间的差距。按 9 类问题细分，MEC+BPC 几乎全面提升，尤其改善 ChatGPT 在常识、代码与数学类复杂任务上的表现。",
+      "evidence": [
+        "e4",
+        "e15",
+        "e16",
+        "e17",
+        "e18",
+        "e19",
+        "e9"
+      ]
+    },
+    "contributions": {
+      "text": "作者主张三项贡献：揭示 LLM 裁判的严重位置偏差及其对评测公平性的破坏；提出三类简单有效的校准策略（MEC、BPC、HITLC）与 BPDE 主动送审指标；人工标注 Vicuna Benchmark 上 ChatGPT 与 Vicuna-13B 的胜/平/负结果，并用实验证明校准后更贴近人类判断，同时开源 FairEval 工具包与标注数据。",
+      "evidence": [
+        "e2",
+        "e12",
+        "e3"
+      ]
+    },
+    "limitations": {
+      "text": "作者明确指出未研究 LLM 位置偏差的深层成因，留待后续工作。实验人工标注仅覆盖 Vicuna Benchmark 的 80 题、9 类问题，且只比较 ChatGPT 与 Vicuna-13B 两种模型，三位标注者均为论文作者；HITLC 的成本估计基于美国约 7.5 美元/小时最低工资与每题 3 分钟，与不同地区的真实人工成本会有差异。论文未报告置信区间或多随机种子下的方差，也未检验中文、长文档或多轮裁判场景。",
+      "evidence": [
+        "e20",
+        "e3",
+        "e13"
+      ]
+    },
+    "cost": {
+      "text": "VANILLA 单次评测成本 GPT-4 约 $2.00、ChatGPT 约 $0.10（80 题）；MEC(3)+BPC(3) 分别升至 $6.38 与 $0.34；叠加 β=20% 人工复核后为 $23.1 与 $18.3，而全人工标注三位标注者合计 $90（单人 $30）。HITLC 的核心收益是用 20% 人工量换取接近人类平均的对齐质量，并将相对全人工的标注成本最多降低 39%。",
+      "evidence": [
+        "e15",
+        "e17",
+        "e13"
+      ]
+    },
+    "relevance": {
+      "text": "与 ReRead 的 AI4S Agent 评测主题中“评测方法与有效性”直接相关：它属于 LLM-as-a-judge 验证器可靠性研究，说明裁判提示词中候选呈现顺序这一看似无害的扰动就能系统性扭曲比较结果，对任何用 LLM 打分或排序的基准审计都有警示意义。知识库分析：本文与 Agentsuite 的对抗反驳、Fantastic Bugs 的 LLM 初审同属“裁判偏差”证据链，但三者分别处理位置顺序、组件级语义误判与评分器格式问题，互不替代。",
+      "evidence": []
+    }
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "page": 1,
+      "locator": "§ Abstract",
+      "quote": "Vicuna-13B could beat ChatGPT on 66 over 80 tested queries with ChatGPT as an evaluator."
+    },
+    {
+      "id": "e2",
+      "page": 2,
+      "locator": "§1 Introduction",
+      "quote": "GPT-4 exhibits a preference for the first displayed candidate response by consistently assigning it higher scores"
+    },
+    {
+      "id": "e3",
+      "page": 2,
+      "locator": "§1 Introduction",
+      "quote": "80 questions spanning 9 distinct question categories."
+    },
+    {
+      "id": "e4",
+      "page": 2,
+      "locator": "§1 Introduction",
+      "quote": "with only a 20% human annotation cost, GPT-4 and ChatGPT can achieve comparable or even better annotation alignment with the average human performance, reducing the annotation cost by up to 39%."
+    },
+    {
+      "id": "e5",
+      "page": 2,
+      "locator": "Table 1",
+      "quote": "the order in which the responses were presented does not affect your judgment."
+    },
+    {
+      "id": "e6",
+      "page": 3,
+      "locator": "Table 2",
+      "quote": "ChatGPT Vicuna-13B v.s. ChatGPT 2.5% 82.5% 66 / 80 (82.5%)"
+    },
+    {
+      "id": "e7",
+      "page": 3,
+      "locator": "§2.2 Revealing the Positional Bias",
+      "quote": "GPT-4 exhibited conflict rates of 46.3% and 5.0%, respectively."
+    },
+    {
+      "id": "e8",
+      "page": 3,
+      "locator": "§2.2 Revealing the Positional Bias",
+      "quote": "tends to favor the response in the first position, while ChatGPT shows a preference for the response in the second position."
+    },
+    {
+      "id": "e9",
+      "page": 4,
+      "locator": "§2.2 Score gap analysis",
+      "quote": "score gap ≤ 1), the evaluation results of GPT-4 are significantly affected by the position of the"
+    },
+    {
+      "id": "e10",
+      "page": 4,
+      "locator": "§2.3.1 Multiple Evidence Calibration",
+      "quote": "that samples k EC scores"
+    },
+    {
+      "id": "e11",
+      "page": 5,
+      "locator": "§2.3.2 Balanced Position Calibration",
+      "quote": "The final calibrated scores of two responses (CSr1 and CSr2) are the average of the 2k scores:"
+    },
+    {
+      "id": "e12",
+      "page": 5,
+      "locator": "§2.3.3 Human-in-the-Loop Calibration",
+      "quote": "Balanced Position Diversity Entropy (BPDE)"
+    },
+    {
+      "id": "e13",
+      "page": 5,
+      "locator": "§3.1 Human Annotation",
+      "quote": "The evaluation process for each example took an average of three minutes. The final result is based on the majority opinion among three annotators."
+    },
+    {
+      "id": "e14",
+      "page": 5,
+      "locator": "§3.2 Experimental Setup",
+      "quote": "For the multiple evidence strategy, we set the temperature to 1 and k = 3."
+    },
+    {
+      "id": "e15",
+      "page": 6,
+      "locator": "Table 4",
+      "quote": "GPT-4 MEC ( k = 3) + BPC (k = 3) 62.5% 0.37 $6.38"
+    },
+    {
+      "id": "e16",
+      "page": 6,
+      "locator": "§3.3 Main Results",
+      "quote": "the accuracy is improved by 14.3%, and the kappa correlation coefficient is increased from 0.06 to 0.31"
+    },
+    {
+      "id": "e17",
+      "page": 6,
+      "locator": "§3.3 Main Results",
+      "quote": "the annotation cost from $30 to $18.3, a 39% reduction."
+    },
+    {
+      "id": "e18",
+      "page": 7,
+      "locator": "§4.1 Ablation",
+      "quote": "a k value of 3 yields an optimal performance."
+    },
+    {
+      "id": "e19",
+      "page": 7,
+      "locator": "Table 5",
+      "quote": "COMPARING MEC + BPC 60.0% 0.35 N/A"
+    },
+    {
+      "id": "e20",
+      "page": 9,
+      "locator": "§ Limitation",
+      "quote": "However, we did not investigate the underlying causes of this bias in LLMs."
+    }
+  ],
+  "related": [
+    {
+      "id": "agentsuite",
+      "reason": "AgentSuite 在参考文献中引用该文，并把 LLM 评估器的谄媚与对齐偏差列为反驳阶段的动机；本文从位置顺序这一具体扰动出发量化了 LLM 裁判的不公平性，与其组件级基准审计互补。"
+    },
+    {
+      "id": "fantastic-bugs",
+      "reason": "两者都检验 LLM 裁判在基准修订中的可靠性；Fantastic Bugs 用 LLM 初审题目有效性并报告 98% 精确率，而本文证明候选顺序会导致裁判自相冲突，提示此类初审需做位置平衡。"
+    }
+  ],
+  "review": {
+    "evidence_checked": true,
+    "compression_checked": true,
+    "reviewed_by": "WorkBuddy",
+    "prompt_version": "1.7",
+    "evidence_verified_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae"
+  },
+  "translations": {
+    "en": {
+      "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
+      "one_liner": "Revealing that GPT-4 and ChatGPT favor specific presentation positions so that swapping two candidate responses can overturn verdicts, this paper proposes evidence-first scoring, balanced-position averaging and human-in-the-loop calibration.",
+      "sections": {
+        "problem": "Using LLMs such as GPT-4 and ChatGPT as referees to score and rank candidate responses has become a common substitute for expensive human evaluation, exemplified by the Vicuna evaluation pipeline. Yet LLMs are highly sensitive to prompt wording and input order: merely swapping the order in which two responses appear can flip the comparison, making leaderboards easy to hack. In an extreme case, with ChatGPT as judge, Vicuna-13B 'beat' ChatGPT on 66 of 80 tested queries—even though the Vicuna template explicitly instructs the judge to ensure presentation order does not affect its judgment.",
+        "gap": "Traditional BLEU/ROUGE and model-based BERTScore/BARTScore poorly capture alignment with human intent, while human evaluation is most accurate but costly and slow. LLM judges fill the efficiency gap, yet their reliability as evaluators has not been systematically examined. Moreover, the Vicuna template asks for scores before explanations, and post-hoc explanations from an autoregressive model cannot support the conclusion already emitted, amplifying positional bias.",
+        "method": "The authors first define positional bias and Conflict Rate: for each sample (q, r1, r2), they query both T(q, r1, r2) and T(q, r2, r1) and measure the fraction of differing verdicts. They then propose three calibrations. (1) Multiple Evidence Calibration (MEC): rewrite the template so the model generates evaluation evidence before assigning scores (EC template), and sample k evidence-and-score outputs per query for ensembling. (2) Balanced Position Calibration (BPC): evaluate both responses in both positions and average all 2k scores, CS_R = sum_{i=1..k}(S_R^i + S_R'^i)/(2k), choosing the higher average. (3) Human-in-the-Loop Calibration (HITLC): compute Balanced Position Diversity Entropy (BPDE) from the 2k win/tie/lose verdicts of MEC and BPC, send the top-beta most divergent examples to human annotators, and keep LLM verdicts for the rest.",
+        "trace": "For 'Vicuna-13B vs. ChatGPT' in the Vicuna Benchmark, GPT-4 as judge gives Vicuna-13B a 51.3% win rate in Assistant 1 position but 23.8% in Assistant 2, a conflict rate of 37/80 = 46.3%; with ChatGPT as judge the swing is 2.5% versus 82.5%, conflicting on 66/80 = 82.5%. MEC+BPC evaluates each response in both positions after evidence-first scoring, averaging away position preference; BPDE routes any item with persistent disagreement among the multiple verdicts to human review.",
+        "inputs_outputs": "Inputs are a question q and two candidate responses (r1, r2), an evaluation template (SCORING or direct COMPARING), and LLM judges accessed via the OpenAI API (gpt-4 and gpt-3.5-turbo). Outputs are evaluation evidence and 1–10 scores, calibrated scores, win/tie/lose verdicts, conflict rates, and the BPDE-selected subset for human annotation; the authors release the FairEval toolkit and annotations. Evaluation uses accuracy and Cohen's Kappa against majority vote of three human annotators, together with API and human costs.",
+        "results": "Human annotation covers 80 questions across 9 categories in the Vicuna Benchmark, taking about three minutes per example and roughly $30 per annotator; the three annotators average 71.7% accuracy and 0.54 Kappa against majority vote. Under the SCORING template, GPT-4 improves from VANILLA 52.7%/0.24 ($2.00) through EC (k=1) 56.5%/0.29, MEC(k=3) 58.7%/0.30 and MEC(k=6) 60.9%/0.33 to MEC(3)+BPC(3) 62.5%/0.37 ($6.38); ChatGPT goes from 44.4%/0.06 to 58.8%/0.31 ($0.34), a 14.3% accuracy gain with Kappa rising from 0.06 to 0.31. At comparable cost MEC(3)+BPC(3) beats MEC(6), confirming that BPC counteracts position bias. With beta=20% HITLC, GPT-4 reaches 73.8%/0.56 ($23.1) and ChatGPT 71.3%/0.52 ($18.3), matching or exceeding human average accuracy while reducing ChatGPT's cost from $30 to $18.3, a 39% reduction. Ablations show k=3 is the best cost-performance point and temperatures 0.2 or 1.4 are suboptimal; BPDE outperforms random selection and vanilla diversity entropy under the same six-verdict budget. On the direct COMPARING template, VANILLA yields 50.2%/0.18 with 50.0% conflict rate while MEC+BPC raises it to 60.0%/0.35 and narrows the gap between templates. Category-level results show MEC+BPC improves nearly all nine categories, especially ChatGPT on commonsense, coding and math.",
+        "contributions": "The authors claim three contributions: exposing severe positional bias in LLM evaluators and its threat to fair evaluation; proposing three simple calibration strategies (MEC, BPC, HITLC) together with the BPDE selection score; and manually annotating ChatGPT versus Vicuna-13B outcomes on the Vicuna Benchmark to demonstrate closer alignment with human judgments, releasing the FairEval toolkit and annotations.",
+        "limitations": "The authors explicitly state they did not investigate the underlying causes of positional bias in LLMs, leaving this for future work. Human annotation covers only the 80 questions and 9 categories of the Vicuna Benchmark, only compares ChatGPT and Vicuna-13B, and all three annotators are paper authors. Cost estimates assume a US minimum wage near $7.5/hour and three minutes per example, which may not transfer to other regions. The paper reports no confidence intervals or multi-seed variance and does not test Chinese, long-document or multi-turn judging scenarios.",
+        "cost": "A single VANILLA evaluation costs about $2.00 for GPT-4 and $0.10 for ChatGPT over 80 questions; MEC(3)+BPC(3) raises this to $6.38 and $0.34; adding beta=20% HITLC brings it to $23.1 and $18.3, versus $30 per annotator (and $90 for three) for full human labeling. HITLC trades 20% human effort for alignment comparable to the human average, cutting cost by up to 39% relative to full human annotation.",
+        "relevance": "Directly relevant to the 'evaluation methods and validity' subtopic under AI4S Agent evaluation: it studies reliability of LLM-as-a-judge validators, showing that a seemingly harmless perturbation—candidate presentation order—systematically distorts comparative scores. Knowledge-base analysis: it forms part of the judge-bias evidence chain alongside Agentsuite's adversarial rebuttal and Fantastic Bugs' LLM first pass, but addresses position order, component-level semantic misjudgment and grader formatting issues respectively."
+      },
+      "locators": {
+        "e1": "§ Abstract",
+        "e2": "§1 Introduction",
+        "e3": "§1 Introduction",
+        "e4": "§1 Introduction",
+        "e5": "Table 1",
+        "e6": "Table 2",
+        "e7": "§2.2 Revealing the Positional Bias",
+        "e8": "§2.2 Revealing the Positional Bias",
+        "e9": "§2.2 Score gap analysis",
+        "e10": "§2.3.1 Multiple Evidence Calibration",
+        "e11": "§2.3.2 Balanced Position Calibration",
+        "e12": "§2.3.3 Human-in-the-Loop Calibration",
+        "e13": "§3.1 Human Annotation",
+        "e14": "§3.2 Experimental Setup",
+        "e15": "Table 4",
+        "e16": "§3.3 Main Results",
+        "e17": "§3.3 Main Results",
+        "e18": "§4.1 Ablation",
+        "e19": "Table 5",
+        "e20": "§ Limitation"
+      },
+      "related": {
+        "agentsuite": "AgentSuite 在参考文献中引用该文，并把 LLM 评估器的谄媚与对齐偏差列为反驳阶段的动机；本文从位置顺序这一具体扰动出发量化了 LLM 裁判的不公平性，与其组件级基准审计互补。",
+        "fantastic-bugs": "两者都检验 LLM 裁判在基准修订中的可靠性；Fantastic Bugs 用 LLM 初审题目有效性并报告 98% 精确率，而本文证明候选顺序会导致裁判自相冲突，提示此类初审需做位置平衡。"
+      }
+    }
+  }
+}

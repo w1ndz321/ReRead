@@ -448,5 +448,27 @@
     "source_sha256": "ce47855e80880a034152c7511e39798637ad744bfd244d0e6f0ced6ed1cf8e8f",
     "title_zh": "AI 基准中的离谱 Bug 以及去哪里找它们",
     "width": 612.0
+  },
+  "unfair-evaluators": {
+    "content_sha256": "bfdce09be1d6cb4566e03bc6e8a76c86fc455917ff667067eb9598dfe07d81e0",
+    "height": 841.92,
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "scope": "full",
+    "sha256": "498ad4e507b6939559a9bc79177613e33c6911461190c63224f06c2f8a1a5dfb",
+    "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
+    "title_zh": "大语言模型不是公平的评测者",
+    "width": 594.96
   }
 }
