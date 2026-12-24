@@ -62,6 +62,11 @@ def source_layout(reader):
     return {"columns": columns, "margin_ratio": margin_ratio, "fallback": False}
 
 
+# Pandoc-style inline math: closing $ is not followed by a digit, so currency
+# amounts like "$30 and $18.3" stay plain text instead of pairing as math.
+MATH_RE = re.compile(r"(?<!\\)\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^\n$]+?(?<!\s)\$(?!\d)")
+
+
 def markup(folder, raw):
     from markdown_it import MarkdownIt
     # Embed only a crop of this page or a file in this paper's figures folder.
@@ -93,9 +98,7 @@ def markup(folder, raw):
 
     require("REREADPART" not in raw, "稿件含保留标识。")
     raw = re.sub(r"!\[([^\]\n]*)\]\(([^)\n]+)\)", image, raw)
-    # Pandoc-style inline math: closing $ is not followed by a digit, so currency
-    # amounts like "$30 and $18.3" stay plain text instead of pairing as math.
-    raw = re.sub(r"(?<!\\)\$\$[\s\S]+?\$\$|(?<!\\)\$(?!\s)[^\n$]+?(?<!\s)\$(?!\d)", math, raw)
+    raw = MATH_RE.sub(math, raw)
     parser = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
     text = parser.render(raw)
     return re.sub(r"REREADPART(\d+)END", lambda m: parts[int(m[1])-1], text)

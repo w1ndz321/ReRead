@@ -254,13 +254,10 @@ class SourceLayoutTest(unittest.TestCase):
         self.assertEqual(layout["columns"], 2)
 
     def test_currency_dollars_are_not_math(self):
-        import tempfile
-        from pathlib import Path
-        from starter.typeset import markup
-        with tempfile.TemporaryDirectory() as tmp:
-            out = markup(Path(tmp), r"成本从 $30 降至 $18.3，时薪 $7.5。公式 $x^2$ 保留。")
+        from starter.typeset import MATH_RE
+        out = MATH_RE.sub("[MATH]", r"成本从 $30 降至 $18.3，时薪 $7.5。公式 $x^2$ 保留。")
         self.assertIn("$30", out)
         self.assertIn("$18.3", out)
         self.assertIn("$7.5", out)
-        self.assertEqual(out.count('class="tex"'), 1)
-        self.assertIn("x^2", out)
+        self.assertEqual(out.count("[MATH]"), 1)
+        self.assertIn("公式 [MATH] 保留。", out)
