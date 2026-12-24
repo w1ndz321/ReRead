@@ -185,8 +185,24 @@ summary:focus-visible {
 
 .mark {
   width: 28px;
-  height: 28px;
+  height: 40px;
   flex: 0 0 auto;
+}
+
+/* Minimal holiday touch: a tiny string of Christmas lights along the masthead edge */
+.masthead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 5px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle 2px at 20px 3px, #e03131 95%, transparent) 0 0 / 96px 5px repeat-x,
+    radial-gradient(circle 2px at 44px 3px, #f0b429 95%, transparent) 0 0 / 96px 5px repeat-x,
+    radial-gradient(circle 2px at 68px 3px, #2b8a52 95%, transparent) 0 0 / 96px 5px repeat-x,
+    linear-gradient(#2b5c43, #2b5c43) 0 0 / 100% 1px no-repeat;
 }
 
 .header-links {
@@ -1339,8 +1355,8 @@ footer {
   }
 
   .mark {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 30px;
   }
 
   .header-links {
