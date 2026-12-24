@@ -1104,7 +1104,7 @@
 <rect x="12" y="12" width="4" height="4" fill="#ffd25a"/>
 <rect x="8" y="16" width="4" height="4" fill="#ffd25a"/>
 </g>
-<text x="630" y="176" class="label">论文概括</text>
+<text x="630" y="176" class="label">card 速览</text>
 <text x="630" y="206" class="sub">一分钟看懂做了什么</text>
 <rect x="774" y="210" width="40" height="20" fill="#fffdf4" stroke="#9b6239" stroke-width="2"/>
 <text x="794" y="225" class="num" text-anchor="middle">p.8</text>
@@ -1305,7 +1305,7 @@
 <rect x="16" y="16" width="4" height="4" fill="#ff9eb5"/>
 <rect x="12" y="20" width="4" height="4" fill="#ff9eb5"/>
 </g>
-<text x="630" y="290" class="label">中英对照</text>
+<text x="630" y="290" class="label">bilingual 精读</text>
 <text x="630" y="320" class="sub">逐页对照，永久回看</text>
 <rect x="762" y="324" width="52" height="20" fill="#fffdf4" stroke="#9b6239" stroke-width="2"/>
 <text x="788" y="339" class="num" text-anchor="middle" style="font-size:12px">Aa / 中</text>

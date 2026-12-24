@@ -469,7 +469,7 @@
 <rect x="6" y="12" width="3" height="3" fill="#ffd25a"/>
 </g>
 <rect x="18" y="258" width="26" height="24" fill="#5b3a29"/><rect x="21" y="261" width="20" height="18" fill="#8fd14f"/><text x="31" y="275" class="num" text-anchor="middle">3</text>
-<text x="56" y="278" class="label" style="font-size:19px">概括与中英对照</text>
+<text x="56" y="278" class="label" style="font-size:19px">card / bilingual</text>
 <rect x="56" y="292" width="344" height="54" fill="#fff3cf" stroke="#5b3a29" stroke-width="3"/>
 <g transform="translate(66 296)">
 <rect x="9" y="3" width="3" height="3" fill="#5b3a29"/>
@@ -619,7 +619,7 @@
 <rect x="18" y="42" width="3" height="3" fill="#f5a15b"/>
 <rect x="27" y="42" width="3" height="3" fill="#f5a15b"/>
 </g>
-<text x="124" y="314" class="label" style="font-size:16px">论文概括</text>
+<text x="124" y="314" class="label" style="font-size:16px">card 速览</text>
 <text x="124" y="336" class="sub" style="font-size:13px">一分钟看懂做了什么</text>
 <g transform="translate(372 302)">
 <rect x="6" y="0" width="3" height="3" fill="#ffd25a"/>
@@ -804,7 +804,7 @@
 <rect x="36" y="36" width="3" height="3" fill="#5b3a29"/>
 <rect x="39" y="36" width="3" height="3" fill="#5b3a29"/>
 </g>
-<text x="124" y="376" class="label" style="font-size:16px">中英对照</text>
+<text x="124" y="376" class="label" style="font-size:16px">bilingual 精读</text>
 <text x="124" y="398" class="sub" style="font-size:13px">逐页对照，永久回看</text>
 <g transform="translate(372 364)">
 <rect x="3" y="0" width="3" height="3" fill="#ff9eb5"/>

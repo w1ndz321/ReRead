@@ -2,12 +2,12 @@
 
 > ReRead is an open-source, local-first paper bookshelf built with Codex: a one-minute summary card when you only need the gist, or a page-aligned Chinese–English translation when you want to read closely and learn how the paper is written. Translate once, keep forever in a static web reader—no repeated AI token cost, no Zotero required, no model API key in the web UI. MIT licensed.
 
-> 把读过的论文变成随时可回看的私人书架，为精读和学写论文而做：不精读就看按论文类型定制的卡片，精读就看一次翻译、永久保存的逐页中英对照稿，不用反复让 AI 重译，也不用另开文献管理软件。每篇论文一个本地文件夹，静态网页只读检索，无需配置模型密钥。
+> 把读过的论文变成随时可回看的私人书架，为精读和学写论文而做：不精读就看按论文类型定制的 card，精读就看一次翻译、永久保存的逐页 bilingual 对照稿，不用反复让 AI 重译，也不用另开文献管理软件。每篇论文一个本地文件夹，静态网页只读检索，无需配置模型密钥。
 
 ## What it does / 核心能力
 
-- **论文概括短卡**：只想知道做了什么时看它，一分钟读完；按论文类型调整关注点（方法类看动机、方法、有效性证明与实验结果；基准类看解决什么问题、创新在场景还是评测方式；发现类看主图主表与替代解释），每段附可点击的原文物理页码。
-- **逐页中英对照**：精读与学写论文时用，按原 PDF 物理页生成完整中文译文（`translation.json`）与同尺寸中文阅读版（`zh.pdf`），左英文右中文同步翻页，一次翻译永久保存，覆盖正文、图注、表格、附录与提示词。
+- **card 短卡**：只想知道做了什么时看它，一分钟读完；按论文类型调整关注点（方法类看动机、方法、有效性证明与实验结果；基准类看解决什么问题、创新在场景还是评测方式；发现类看主图主表与替代解释），每段附可点击的原文物理页码。
+- **bilingual 逐页对照**：精读与学写论文时用，按原 PDF 物理页生成完整中文译文（`translation.json`）与同尺寸中文阅读版（`zh.pdf`），左英文右中文同步翻页，一次翻译永久保存，覆盖正文、图注、表格、附录与提示词。
 - **个人库自定义**：设置研究领域、不同类型论文的阅读重点与单篇关注问题；模板通过 `scripts/create_library.py` 生成独立空库。
 - **公开示例书架**：静态网页只读检索，含精读卡片、文献索引、双语对照阅读，由 GitHub Actions 校验并发布。
 
