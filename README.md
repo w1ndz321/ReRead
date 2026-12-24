@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo-rr.svg?v=3" alt="ReRead 像素风双 R 徽章" width="96">
+  <img src="docs/logo-rr.svg?v=4" alt="ReRead 像素风双 R 徽章" width="96">
 </p>
 <h1 align="center">ReRead: saving your tokens on re-translating papers</h1>
 
