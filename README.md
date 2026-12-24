@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge)](LICENSE) [![Validate and publish](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml/badge.svg?style=for-the-badge)](https://github.com/w1ndz321/ReRead/actions/workflows/pages.yml) [![Live demo](https://img.shields.io/badge/site-live-1f6feb?style=for-the-badge)](https://w1ndz321.github.io/ReRead/)
 
-ReRead 是一个与 Codex 配合的本地论文知识库：发一份 PDF 或论文链接，自动生成带原文页码的论文概括和逐页中英对照译稿；MIT 许可，网页端无需配置模型 API。
+把读过的论文变成一个随时能翻的私人书架：**不精读就看一分钟卡片，要精读就看逐页中英对照**。一次翻译永久保存，不用每次让 AI 重译花 token，也不用另开 Zotero——直接把 PDF 或论文链接发给 Codex，成果自动收进本地静态网页，打开浏览器就能回看。卡片会按论文类型调整关注点，译稿按原页与英文逐页对照，方便学别人是怎么把论文写清楚的。MIT 许可，网页端无需配置模型 API。
 
 <picture>
   <source media="(max-width: 680px)" srcset="docs/workflow-mobile.svg">
@@ -16,9 +16,10 @@ ReRead 是一个与 Codex 配合的本地论文知识库：发一份 PDF 或论�
 1. 打开[示例书架](https://w1ndz321.github.io/ReRead/)，点「创建个人库」，把指令发给 Codex。
 2. 用 Codex 打开建好的文件夹，发 PDF 或论文链接，告诉它你想看什么。
 
-> 帮我概括这篇论文。作者说新方法更快，哪组实验能说明这一点？再做一份中英对照 PDF。
+> 这篇只想知道做了什么，给我一张卡片。
+> 这篇要精读，做一份逐页中英对照，顺便标一下作者是怎么把故事讲清楚的。
 
-在书架「设置」的「通用偏好」里写下研究领域，也可以按论文类型修改[提示词](starter/prompts/)。
+卡片按论文类型看重点：方法类看动机、做法、有效性证明和实验结果；基准类看它解决什么问题、创新在场景还是评测方式；发现类看主图主表和还有没有别的解释。这些都能在书架「设置」里按你的习惯改（[提示词](starter/prompts/)）。
 
 [使用说明](starter/README.md) · [开发说明](demo/README.md#从源码运行) · [MIT](LICENSE) · [llms.txt](llms.txt)
 
