@@ -1,0 +1,39 @@
+# ReRead
+
+> ReRead is an open-source, local-first paper knowledge base built with Codex. Send a PDF or paper link and Codex reads the full text to produce a concise summary card with clickable source page numbers and a page-aligned Chinese–English bilingual translation. MIT licensed; the web reader requires no model API key.
+
+> 与 Codex 一起收集、概括并逐页中英对照阅读论文的开源本地知识库。每篇论文一个文件夹，可读性强、可自定义、可离线保存；网页端为只读检索界面，不需要配置模型密钥。
+
+## What it does / 核心能力
+
+- **论文概括短卡**：写清研究问题、方法、结果、贡献与局限，每段附可点击的原文物理页码与章节定位。
+- **逐页中英对照**：按原 PDF 物理页生成完整中文译文（`translation.json`）与同尺寸中文阅读版（`zh.pdf`），左英文右中文同步翻页，覆盖正文、图注、表格、附录与提示词。
+- **个人库自定义**：设置研究领域、不同类型论文的阅读重点与单篇关注问题；模板通过 `scripts/create_library.py` 生成独立空库。
+- **公开示例书架**：静态网页只读检索，含精读卡片、文献索引、双语对照阅读，由 GitHub Actions 校验并发布。
+
+## Quick start / 快速开始
+
+1. 打开[示例书架](https://w1ndz321.github.io/ReRead/)，点「创建个人库」，把指令发给 Codex。
+2. 用 Codex 打开建好的文件夹，发 PDF 或论文链接，告诉它你想看什么。
+3. 示例指令：`帮我概括这篇论文。作者说新方法更快，哪组实验能说明这一点？再做一份中英对照 PDF。`
+
+## Key links / 关键入口
+
+- [GitHub 仓库](https://github.com/w1ndz321/ReRead)
+- [示例书架](https://w1ndz321.github.io/ReRead/)
+- [论文概括视图](https://w1ndz321.github.io/ReRead/?status=short)
+- [中英对照示例](https://w1ndz321.github.io/ReRead/#paper/many-ai-analysts/bilingual)
+- [下载空白模板](https://w1ndz321.github.io/ReRead/reread-starter.zip)
+- [使用说明](starter/README.md) · [开发说明](demo/README.md#从源码运行) · [工作约定](AGENTS.md) · [MIT 许可](LICENSE)
+
+## Project facts / 项目事实
+
+- **License**: MIT (`LICENSE`)
+- **Maintainer**: w1ndz321 with Codex
+- **Stack**: Python 3.11+, pypdf, native HTML/CSS/JS, PDF.js, KaTeX, GitHub Pages
+- **Data layout**: `demo/papers/<id>/` holds `review.json` (single source of truth), generated `README.md`, `paper.pdf`, `translation.json`, `zh.pdf`; `demo/editions.json` binds Chinese pages to the source PDF version.
+- **Verification**: `python scripts/kb.py validate`, `render --check`, `unittest`, `build`, `node --check` on web scripts; CI in `.github/workflows/pages.yml`.
+
+## Keywords / 关键词
+
+paper reading, 论文阅读, LLM agent, Codex, bilingual translation, 中英对照, PDF translation, knowledge base, 知识库, benchmark auditing, GitHub Pages, open source, MIT
