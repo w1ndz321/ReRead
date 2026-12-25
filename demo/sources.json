@@ -462,5 +462,13 @@
     "page_count": 23,
     "file": ".local/ard-review/paper.pdf",
     "downloaded_at": "2026-12-24"
+  },
+  "coda-bench": {
+    "url": "https://arxiv.org/pdf/2606.15300v1",
+    "source_url": "https://arxiv.org/pdf/2606.15300v1",
+    "sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
+    "page_count": 37,
+    "file": ".local/coda-bench/paper.pdf",
+    "downloaded_at": "2026-12-25"
   }
 }

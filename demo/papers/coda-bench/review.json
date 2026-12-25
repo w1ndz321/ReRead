@@ -1,0 +1,541 @@
+{
+  "schema_version": 1,
+  "id": "coda-bench",
+  "origin": "user",
+  "title": "CODA-BENCH: Can Code Agents Handle Data-Intensive Tasks?",
+  "authors": [
+    "Yuxin Zhang",
+    "Ju Fan",
+    "Meihao Fan",
+    "Shaolei Zhang",
+    "Xiaoyong Du"
+  ],
+  "year": 2026,
+  "paper_type": "benchmark",
+  "topics": [
+    "agent-benchmarks"
+  ],
+  "tags": [
+    "code agent",
+    "data-intensive",
+    "benchmark",
+    "Kaggle",
+    "data discovery",
+    "execution accuracy",
+    "Linux sandbox"
+  ],
+  "one_liner": "用 Kaggle 数据集共现社区构造平均 980 个文件的 Linux 沙箱，并从真实 notebook 的数值答案反推可验证任务，以发现准确率 DA 与执行准确率 EA 联合测量代码 Agent 的数据发现与代码执行能力。",
+  "subtopics": [
+    "eval-validity",
+    "eval-process"
+  ],
+  "collections": [],
+  "classification_reason": "提出并评测面向数据密集型环境的代码 Agent 基准，核心是任务效度与能力分解（数据发现与代码执行），并含失败归因与交互效率分析，因此归入评测方法与有效性及过程评价与失败诊断；任务来自 Kaggle 通用数据分析而非具体科学领域，不归科学领域基准。",
+  "added_at": "2026-12-25",
+  "updated_at": "2026-12-25",
+  "source": {
+    "url": "https://arxiv.org/pdf/2606.15300v1",
+    "sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
+    "format": "pdf",
+    "page_count": 37,
+    "attachment": ""
+  },
+  "read_scope": "full",
+  "sections": {
+    "problem": {
+      "text": "代码 Agent 在实际工作中要先在一大堆文件里找到真正相关的数据，再写代码分析；但现有基准把这两件事拆开测。以 SWE-Bench、Terminal-Bench 为代表的 code-centric 基准默认任务所需数据已经在环境里备好，只考代码正确性或仓库维护；DS-1000、DA-Code、DABstep 等 data-centric 基准虽然考数据处理，却只把一两个明确文件直接交给 Agent，既没有大规模文件系统的干扰，也不要求在终端里自己找数据。作者据此提出核心问题：当前最强的代码 Agent 能否同时具备 Code Intelligence（写出语法正确、逻辑可靠的代码）和 Data Intelligence（在复杂数据环境里定位并利用正确的数据源），完成数据密集型任务？",
+      "evidence": [
+        "e1",
+        "e2",
+        "e3",
+        "e4",
+        "e6"
+      ]
+    },
+    "gap": {
+      "text": "旧评测路径的缺口在于「数据从不缺席」。被显式给出的目标文件让模型不必面对同主题、同格式的近义干扰文件，因此排行榜分数无法反映真实部署里最费劲的一步。要补上这一步也不能靠随便塞随机文件：随机生成的文件凭表面特征就能与目标数据区分开，测不出真正的检索难度；而人工为每道题整理几百个语义相关文件又不可扩展。同时，早期数据科学基准多数只需生成一小段代码，很少要求 Agent 在真实 shell 环境里自主探索、跨多个文件整合信息。",
+      "evidence": [
+        "e4",
+        "e6",
+        "e7",
+        "e9"
+      ]
+    },
+    "method": {
+      "text": "作者以 Kaggle 生态（646,615 个公开数据集及人类编写的 notebook）为素材，用三步构建 CODA-BENCH。\n\n1. **数据密集型环境**：从 notebook 共同引用的数据集建立加权共现图，按共现次数计边权，再用 Leiden 算法（分辨率 γ=1.0）分成语义连贯的社区。每道题的目标数据 $D^*\\subset C_k$ 来自某社区，同社区其余数据集 $C_k\\setminus D^*$ 作为「分布内干扰项」，与目标数据主题和结构相近却与题目无关。每个环境平均含 980 个数据实例，格式覆盖 CSV、JSON、Parquet、PDF 和图片，总大小 20.3 MB 至 45.4 GB。\n\n2. **基于解答反推任务（solution-based back-construction）**：把 notebook 输出的精确数值（统计量、排名、相关性、聚合结果）当作 solution anchor，用静态数据流分析回溯计算该锚点所需的最小输入文件集和变换序列，再重跑该路径，确认结果与锚点在 ε=10⁻⁶ 容差内一致；随后让 LLM 根据输出和求解路径生成不泄露解法的问题，并由人工筛掉歧义题。\n\n3. **对抗演化与验证**：把任务难度控制建模成生成器与判别器的博弈，生成器负责加难或修复，判别器是由四个 LLM（GPT-5.2、Claude-Sonnet-4.5、Gemini-3.0-Flash-Preview、Kimi-K2）中随机抽 3 个组成的求解集成，每轮算求解率。求解率高于阈值 τ=0.667 就删掉显式线索加难；求解率为 0 则诊断是题目缺陷（信息缺失、歧义、数据集不唯一）还是真难；落在中间区间则交人工确认可解性后收录，最多 5 轮。最终人工审阅还因过度泛化拒绝 12% 的演化题。",
+      "evidence": [
+        "e8",
+        "e10",
+        "e11",
+        "e12",
+        "e13",
+        "e14",
+        "e15",
+        "e40",
+        "e41",
+        "e47"
+      ]
+    },
+    "trace": {
+      "text": "附录 D 给出一个完整任务：在 community_0 的 154 个数据集、共 441 个文件中，问题是「有多少行表示取消订单，占全部行的百分比是多少？」。目标文件是 `onlineretail/source/OnlineRetail.csv`（45.6 MB、541,909 行、8 列，信噪比 0.002），Agent 需要从 154 个数据集中定位它，用 `latin-1` 编码读取，按 `Quantity < 0` 识别取消记录，计数并保留两位小数，最终答案 `10624; 1.96%`。附录 F 的失败案例则更说明问题：一道询问 2021 年 5 月至 2023 年 6 月含生成式 AI 关键词的竞赛数的题（正确答案 10），GPT-5.5 被「competitions」字面误导，选了只覆盖到 2022 年 9 月的 `kaggles-all-completed-competition-dataset`，代码逻辑正确却只数出 2，因为它没选覆盖完整的 `meta_kaggle`。",
+      "evidence": [
+        "e42",
+        "e43",
+        "e36"
+      ]
+    },
+    "inputs_outputs": {
+      "text": "输入是每题一份自然语言分析问题和一个隔离的 Linux 文件系统（$F=F_{target}\\cup F_{distractor}$），Agent 从根目录出发，只知道题目，不知道文件路径、文件名或数据 schema，需要在沙箱里自行探索、写代码并把答案写入 `result.txt`。评测输出两个指标：**Discovery Accuracy（DA）** 衡量数据智能，只有当 Agent 实际访问的文件集合与目标文件集合完全相等时才计正确；**Execution Accuracy（EA）** 衡量端到端的代码智能，对输出做四舍五入、去空白和大小写统一后与标准答案比对。沙箱基于 Docker，固定 Python 3.11、pandas/numpy/matplotlib/scikit-learn、4GB 内存、2 核 CPU、每题 600 秒超时，数据目录只读以防改数据作弊；商业 CLI 用默认配置，开源框架 OpenHands v1.7 与 mini-swe-agent v2.0.0 用 temperature=0。",
+      "evidence": [
+        "e18",
+        "e19",
+        "e20",
+        "e21",
+        "e23",
+        "e44",
+        "e45",
+        "e46"
+      ]
+    },
+    "results": {
+      "text": "全流程从 323 个社区筛出 31 个、829 个数据集、30,624 个 notebook，提取 1,395 个候选锚点并生成同量问题，经对抗演化后 1,153 题进入人工核验，最终收录 **1,009 题**（生成到收录通过率 72.3%），另设 **CODA-HARD** 119 题（需跨至少 2 个目标文件且参考解答超过 30 行有效代码；平均文件数 1421.7 vs 全量 980.8，平均关键文件 2.4 vs 1.3）。DA 与 EA 越高越好，单位是百分点。表 4 关键结果如下（花费为每题平均美元，Claude Code 用内置计费，其余按 OpenRouter 估算）：\n\n| 系统 | 底座 | DA (%) | EA (%) | CODA-HARD EA (%) | 平均轮次 | $/题 |\n|---|---|---|---|---|---|---|\n| Mini-SWE-agent | GPT-5.5 | 83.0 | **61.1** | **49.6** | 32.5 | ~0.39 |\n| OpenHands | GPT-5.5 | 82.1 | 59.7 | 44.5 | 18.1 | ~0.65 |\n| Codex CLI | GPT-5.5 (xhigh) | 75.0 | 60.5 | 42.9 | 6.8 | ~1.42 |\n| Codex CLI | GPT-5.5 | 74.9 | 60.3 | 47.9 | 6.8 | ~1.39 |\n| Claude Code | Sonnet-4.6 | 77.9 | 53.8 | 42.9 | 14.7 | 0.11 |\n| Claude Code | Opus-4.7 | 77.3 | 51.9 | 45.4 | 16.1 | 0.22 |\n| OpenHands | DeepSeek-V4-Pro | 75.9 | 49.0 | 36.1 | 35.8 | ~0.15 |\n| OpenHands | Kimi-K2.6 | 71.5 | 43.8 | 37.0 | 39.4 | ~0.41 |\n\n**怎么读这些数字**：最强的 Mini-SWE-agent（GPT-5.5）EA 也只有 61.1%，说明近四成任务端到端失败；DA 最高 83.0% 意味着即使最强 Agent 仍有约 17% 的任务连正确文件都没找到。在 CODA-HARD 上所有系统明显下滑，最高仅 49.6%。给 Oracle（直接告知正确文件路径）的消融最能说明瓶颈所在：Claude Code（Sonnet-4.6）在 CODA-HARD 上从 45.4% 升到 73.1%（+27.7 个百分点），OpenHands（GPT-5.5）从 44.5% 升到 68.9%（+24.4 个百分点），但即便知道路径，平均准确率也只有 71.0%，剩下 29% 失败来自跨异构 schema 整合、领域语义歧义与多步推理。环境特征与 GPT-5.5 表现的相关性显示：信噪比越高越好（ρ=0.466, p<0.01），数据量越大越差（ρ=−0.461, p<0.01，超过 8GB 的社区准确率接近 0），文件数量本身的相关性不显著（ρ=−0.271, p=0.148）——真正难的是语义相近的干扰，而非纯粹文件多。成本上 Claude Code（Sonnet-4.6）以 0.11 美元/题、81,714 token 拿到 53.8% EA，明显比 Codex CLI（1.39 美元/题、380,558 token、60.3% EA）更省。",
+      "evidence": [
+        "e5",
+        "e16",
+        "e17",
+        "e22",
+        "e24",
+        "e25",
+        "e26",
+        "e27",
+        "e28",
+        "e29",
+        "e30",
+        "e31",
+        "e32",
+        "e34",
+        "e35"
+      ]
+    },
+    "contributions": {
+      "text": "作者主张三项贡献：(1) 第一个在数据密集型环境中联合评测代码智能与数据智能的基准，以社区级（平均 980 个文件）分布内干扰模拟真实数据规模与噪声；(2) 一套可复现、可扩展的构建流程——共现图社区划分、基于 notebook 数值锚点的反推构造、以及用多模型求解率控制难度的对抗演化与人工核验；(3) 发布 DA/EA 双指标、CODA-HARD 子集与 200 例失败归因，量化数据发现与代码生成各自对失败的贡献。",
+      "evidence": [
+        "e5",
+        "e8",
+        "e12",
+        "e15",
+        "e37"
+      ]
+    },
+    "limitations": {
+      "text": "结果有几个明确边界。第一，错误归因随模型能力位移：人工分析 200 个失败案例发现，GPT-5.5 的最大失败源是代码生成（44.0%）而非数据发现（33.0%），较弱的 Kimi-K2.6 则以数据发现为主（40.7%，代码生成 34.7%），并伴随更高执行错误（12.6% vs 6.5%）；数据选错后下游再怎么调代码也救不回来，但强模型的主要瓶颈已经转向分析与编程。第二，交互轮次不能直接补能力：同一 OpenHands 框架下 DeepSeek-V4-Pro 需要 35.8 轮才拿到 49.0% EA，Opus-4.7 只需 24.4 轮就得 49.3%；Kimi-K2.6 用 39.4 轮反而只有 43.8%。第三，基准本身存在领域偏差与污染风险：Kaggle 偏重探索性数据分析和预测建模，数据集整理得比真实企业仓库更干净，且都是单用户 notebook 工作流，不代表 ETL 管道或实时分析；Kaggle 数据公开，模型可能见过 schema 或常见模式，作者计划定期发布晚于模型训练截止日的新版本并引入私有领域数据。第四，论文未报告多次运行的方差或置信区间，成本数据也混用内置计费与 OpenRouter 估算。",
+      "evidence": [
+        "e36",
+        "e38",
+        "e39",
+        "e35",
+        "e48",
+        "e49"
+      ]
+    },
+    "cost": {
+      "text": "构建侧需要解析 30,624 个 Kaggle notebook、运行共现图与 Leiden 社区划分，并对 1,395 个锚点做静态数据流追踪和重跑验证；对抗演化每轮随机抽 3 个 LLM 做判别器（最多 5 轮），再加人工核验（1,153 题进入，1,009 题通过，且 12% 的演化题因过度泛化被人工拒绝）。评测侧每题消耗约 8 万至 39 万 token、单题 0.11–1.42 美元，且每题有 600 秒超时与 4GB 内存限制。论文未披露人工标注总工时，也未报告构建完整基准的 API 总费用。",
+      "evidence": [
+        "e16",
+        "e17",
+        "e26",
+        "e27",
+        "e41",
+        "e44"
+      ]
+    },
+    "relevance": {
+      "text": "与「Agent 基准的任务、环境、成功条件与评分指标是否可靠」和「过程评价与失败诊断」两个研究问题直接相关：CODA-BENCH 把「工具与代码能力」之外长期被省略的数据发现环节显式量化为 DA，并用 Oracle 消融与 200 例失败归因拆出数据发现、代码生成、任务理解与执行错误各自的占比。与库内基准审计、数据科学 Agent 评测工作构成互补证据（知识库分析）：前者多在数据已给定的前提下审计题目或比较模型，本文则把大量同主题干扰文件本身作为评测变量。",
+      "evidence": []
+    }
+  },
+  "evidence": [
+    {
+      "id": "e1",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "Evaluation of state-of-the-art agents (Codex CLI, Claude Code, and Openhands) reveals clear limitations: even top-performing models achieve only 61.1% execution accuracy on CODA-BENCHand 49.6% on CODA-HARD, a more challenging subset."
+    },
+    {
+      "id": "e2",
+      "page": 1,
+      "locator": "1. Introduction",
+      "quote": "identify relevant files from hundreds of candidates, and perform appropriate operations without requiring users to specify targets"
+    },
+    {
+      "id": "e3",
+      "page": 1,
+      "locator": "1. Introduction",
+      "quote": "A critical question thus arises:Do current state-of-the-art code agents integrate both code and data intelligence to handle data-intensive tasks ?"
+    },
+    {
+      "id": "e4",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "Conversely, data-centric benchmarks assess whether agents can process given data through code, but rely on standalone Python scripts and overlook the need to discover and ac"
+    },
+    {
+      "id": "e5",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "CODA-BENCHcomprises 1,009 tasks spanning 31 data communities, with evaluation environments averaging 980 files each."
+    },
+    {
+      "id": "e6",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "An agent unable to navigate complex data environments renders even advanced coding capabilities ineffective."
+    },
+    {
+      "id": "e7",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "Constructing such a realistic benchmark is non-trivial, as randomly generated files are trivially distinguishable from target data, whereas manually curating hundreds of related files is unscalable."
+    },
+    {
+      "id": "e8",
+      "page": 2,
+      "locator": "1. Introduction",
+      "quote": "We construct semantically coherent environments using dataset co-occurrence graphs, extract tasks with closed-form answers from real Kaggle notebooks, and verify quality through adversarial evaluation."
+    },
+    {
+      "id": "e9",
+      "page": 3,
+      "locator": "3.1 Data-Intensive Environment Construction",
+      "quote": "A naive strategy of filling environments with randomly generated files fails to reflect real-world difficulty, as such files are easily distinguished from target data based on superficial features."
+    },
+    {
+      "id": "e10",
+      "page": 4,
+      "locator": "3.1 Data-Intensive Environment Construction",
+      "quote": "The data in Ck \\ D∗ serve as in-distribution distractors sharing topical similarity with the target data."
+    },
+    {
+      "id": "e11",
+      "page": 4,
+      "locator": "3.1 Data-Intensive Environment Construction",
+      "quote": "Finally, each environment contains 980 data instances in multiple formats, including CSV , JSON, Parquet, images, and PDFs, with total sizes ranging from 20.3 MB to 45.4 GB."
+    },
+    {
+      "id": "e12",
+      "page": 4,
+      "locator": "3.2 Solution-Based Task Construction",
+      "quote": "We refer to the precise numerical results produced in Kaggle notebook solutions as solution anchors, which include statis"
+    },
+    {
+      "id": "e13",
+      "page": 4,
+      "locator": "3.2 Solution-Based Task Construction",
+      "quote": "Such anchors are deterministically reproducible and verifiable given the same data and computational procedures, and they reflect authentic questions that practitioners genuinely care about."
+    },
+    {
+      "id": "e14",
+      "page": 4,
+      "locator": "3.2 Solution-Based Task Construction",
+      "quote": "For an anchor a produced in cell ct, we identify the minimal set of input files Da ⊆ Dn and the sequence of transformations Ta =⟨τ 1, τ2, ."
+    },
+    {
+      "id": "e15",
+      "page": 4,
+      "locator": "3.3 Adversarial Task Evolution",
+      "quote": "We aim to evolve tasks toward maximal difficulty while preserving solvability."
+    },
+    {
+      "id": "e16",
+      "page": 5,
+      "locator": "3.4 Pipeline Statistics",
+      "quote": "Starting from 323 dataset communities in the Kaggle co-occurrence graph, the pipeline progres"
+    },
+    {
+      "id": "e17",
+      "page": 5,
+      "locator": "3.4 Pipeline Statistics",
+      "quote": "The overall pass rate of 72.3% (from question generation to final benchmark) demonstrates effective quality control while maintaining reasonable data efficiency."
+    },
+    {
+      "id": "e18",
+      "page": 5,
+      "locator": "4.1 Task Definition",
+      "quote": "The agent starts at the root directory and receives only a natural"
+    },
+    {
+      "id": "e19",
+      "page": 5,
+      "locator": "4.1 Task Definition",
+      "quote": "It must complete the task without prior information about file locations, filenames, or data schemas, requiring autonomous exploration and discovery of relevant data."
+    },
+    {
+      "id": "e20",
+      "page": 5,
+      "locator": "4.2 Evaluation Metrics",
+      "quote": "Discovery Accuracy (DA)measures data intelligence, i.e., the ability to locate relevant data sources within com"
+    },
+    {
+      "id": "e21",
+      "page": 5,
+      "locator": "4.2 Evaluation Metrics",
+      "quote": "Execution Accuracy (EA)measures code intelligence, i.e., the ability to write correct programs that derive accurate answers."
+    },
+    {
+      "id": "e22",
+      "page": 6,
+      "locator": "4.3 Benchmark Statistics",
+      "quote": "Second,Code Complexity requires that the reference solution exceeds 30 effective lines of code."
+    },
+    {
+      "id": "e23",
+      "page": 6,
+      "locator": "5.1 Experimental Setup",
+      "quote": "All experiments are conducted in isolated sandbox environments with identical computational resources."
+    },
+    {
+      "id": "e24",
+      "page": 7,
+      "locator": "5.2 Main Results",
+      "quote": "Among the evaluated systems, Mini-SWE-Agent with GPT-5.5 achieves the highest execution accuracy at 61.1%, followed closely by OpenHands with GPT-5.5 at 59.7%."
+    },
+    {
+      "id": "e25",
+      "page": 7,
+      "locator": "5.2 Main Results",
+      "quote": "GPT-family models benefits from the Mini- SWE-agent with a 0.8% point improvement in EA over its native CLI, while Claude-family performs better within its native environment (51.9% vs 49.3% in EA)."
+    },
+    {
+      "id": "e26",
+      "page": 7,
+      "locator": "5.4 Cost-Performance Analysis",
+      "quote": "For Native CLI Tools, Claude Code demonstrates the most favorable cost-performance ratio, achieving 53.8% EA at $0.11 per task with Sonnet-4.6, representing a significant cost reduction compared to other alternatives."
+    },
+    {
+      "id": "e27",
+      "page": 7,
+      "locator": "5.4 Cost-Performance Analysis",
+      "quote": "Codex CLI with GPT-5.5 achieves strong performance (60.3% EA) but at significantly higher cost ($1.39 per task)."
+    },
+    {
+      "id": "e28",
+      "page": 8,
+      "locator": "6.1 Challenges Arising from Intensive Data",
+      "quote": "Claude Code (Sonnet-4.6) im- proves from 45.4% to 73.1% with oracle data, a gain of 27.7 points, while OpenHands (GPT-5.5) improves from 44.5% to 68.9%, a gain of 24.4 points."
+    },
+    {
+      "id": "e29",
+      "page": 8,
+      "locator": "6.1 Challenges Arising from Intensive Data",
+      "quote": "Critically, even with oracle context, agents achieve only 71.0% average accuracy."
+    },
+    {
+      "id": "e30",
+      "page": 8,
+      "locator": "Figure 4",
+      "quote": "(b) Signal-to-noise ratio: ρ= 0.466 , p <0.01 , demonstrating community-based construction creates semantically challenging distractors."
+    },
+    {
+      "id": "e31",
+      "page": 8,
+      "locator": "Figure 4",
+      "quote": "(c) Data volume:ρ=−0.461,p <0.01, indicating I/O bottlenecks at scale."
+    },
+    {
+      "id": "e32",
+      "page": 8,
+      "locator": "6.2 Impact of Data-Intensive Environments",
+      "quote": "More notably, signal-to-noise ratio emerges as a strong predictor of difficulty."
+    },
+    {
+      "id": "e34",
+      "page": 8,
+      "locator": "6.2 Impact of Data-Intensive Environments",
+      "quote": "Several communities with volumes above 8GB drop to near-zero accuracy."
+    },
+    {
+      "id": "e35",
+      "page": 9,
+      "locator": "6.3 Analysis of Interaction Behavior",
+      "quote": "For GPT-5.5, Codex CLI achieves 60.3% EA in 6.8 rounds on average, compared with 61.1% EA in 32.5 rounds for Mini-SWE-agent and 59.7% EA in 18.1 rounds for OpenHands."
+    },
+    {
+      "id": "e36",
+      "page": 9,
+      "locator": "6.3 Analysis of Interaction Behavior",
+      "quote": "Once an agent discovers incorrect data files during exploration,"
+    },
+    {
+      "id": "e37",
+      "page": 9,
+      "locator": "6.4 Error Attribution",
+      "quote": "Error Attribution To understand where agents fail, we manually analyzed 200 randomly sampled failure cases and categorized them into four error types based on the stage at which failure occurred: data discovery errors, task understanding errors, code generation errors, and execution errors."
+    },
+    {
+      "id": "e38",
+      "page": 9,
+      "locator": "6.4 Error Attribution",
+      "quote": "For GPT- 5.5, code generation is the largest source of failure (44.0%), followed by data discovery (33.0%)."
+    },
+    {
+      "id": "e39",
+      "page": 9,
+      "locator": "6.4 Error Attribution",
+      "quote": "For Kimi-K2.6, data discovery becomes the dominant failure type (40.7%),"
+    },
+    {
+      "id": "e40",
+      "page": 21,
+      "locator": "C. Example of Benchmark Construction",
+      "quote": "At each iteration, we randomly sample 3 models as discriminators to solve the task, while the remaining model serves as the generator to propose evolution strategies."
+    },
+    {
+      "id": "e41",
+      "page": 25,
+      "locator": "C. Quality Control through Human Verification",
+      "quote": "Additionally, human reviewers rejected 12% of evolved tasks due to over-generalization, ensuring that increased difficulty stems from analytical complexity rather than specification flaws."
+    },
+    {
+      "id": "e42",
+      "page": 26,
+      "locator": "D. Tasks Illustration",
+      "quote": "Environment Question How many rows represent cancellations and what percentage of all rows does this represent?"
+    },
+    {
+      "id": "e43",
+      "page": 26,
+      "locator": "D. Tasks Illustration",
+      "quote": "Ground Truth Answer 10624; 1.96%"
+    },
+    {
+      "id": "e44",
+      "page": 27,
+      "locator": "E.1 Evaluation Environment",
+      "quote": "Resource Constraints.We impose practical resource limits, 4GB memory, 2 CPU cores, and a 600-second timeout per task, to simulate real-world computational constraints and prevent runaway executions."
+    },
+    {
+      "id": "e45",
+      "page": 27,
+      "locator": "E.1 Evaluation Environment",
+      "quote": "Crucially, data directories are mounted as read-only to enforce non-destructive analysis and prevent agents from circumventing task requirements through data modification."
+    },
+    {
+      "id": "e46",
+      "page": 27,
+      "locator": "E.2 Agent Configurations",
+      "quote": "Native CLI Tools.We benchmark two state-of-the-art commercial CLI tools under their default configurations: Claude Code (v2.1.150), and Codex CLI (v2.3.1)."
+    },
+    {
+      "id": "e47",
+      "page": 31,
+      "locator": "G. Prompts",
+      "quote": "Prompt 1: Solution Anchor Identification Identify Solution Anchors from Notebooks Role:Expert data analyst identifying solution anchors with precise numerical values."
+    },
+    {
+      "id": "e48",
+      "page": 37,
+      "locator": "H. Limitations and Future Directions",
+      "quote": "First, Kaggle tasks emphasize exploratory data analysis and predictive modeling, which may not fully represent other data-intensive domains such as ETL pipelines or real-time analytics."
+    },
+    {
+      "id": "e49",
+      "page": 37,
+      "locator": "H. Limitations and Future Directions",
+      "quote": "Contamination Risk.Kaggle datasets are publicly available and may appear in model training corpora."
+    }
+  ],
+  "related": [
+    {
+      "id": "agentsuite",
+      "reason": "都关心 Agent 评测的效度与可定位诊断：AgentSuite 在任务生成后按用户/环境/真值/评测四组件审计既有基准，CODA-BENCH 则在构造阶段用共现社区、锚点重跑和对抗演化预防无效任务，并同样给出失败归因。"
+    },
+    {
+      "id": "dsgym",
+      "reason": "同属数据科学 Agent 评测：DSGym 以统一容器执行环境评测并过滤不读数据也能答对的任务，CODA-BENCH 进一步把「从约 980 个同主题干扰文件中自主发现目标数据」单列为 DA 指标，并通过 Oracle 消融量化其难度。"
+    },
+    {
+      "id": "fantastic-bugs",
+      "reason": "互补的基准质量控制证据：Fantastic Bugs 从测量学信号出发事后审计并修订已有基准缺陷，CODA-BENCH 用多模型求解率与人工核验在构造期控制任务歧义与唯一性，两者都强调基准需要持续验证而非一次性发布。"
+    }
+  ],
+  "review": {
+    "evidence_checked": true,
+    "compression_checked": true,
+    "reviewed_by": "AI assistant",
+    "prompt_version": "1.7",
+    "evidence_verified_sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01"
+  },
+  "translations": {
+    "en": {
+      "source_sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
+      "one_liner": "Builds Linux sandboxes averaging 980 Kaggle files per task and back-constructs verifiable analytical questions from notebook numeric anchors, then measures code agents with Discovery Accuracy (DA) and Execution Accuracy (EA).",
+      "sections": {
+        "problem": "Real code agents must first locate the relevant data inside a large file system and only then write analysis code, yet existing benchmarks test these two abilities separately. Code-centric benchmarks such as SWE-Bench and Terminal-Bench assume the required data is already prepared and focus on code correctness or repository maintenance; data-centric benchmarks such as DS-1000, DA-Code, and DABstep hand the agent one or two explicitly named files, without large-scale filesystem noise or terminal-based discovery. The authors therefore ask whether state-of-the-art code agents can combine Code Intelligence (generating syntactically and logically sound programs) with Data Intelligence (locating and using the right sources in complex data landscapes) to complete data-intensive tasks.",
+        "gap": "The shared gap is that target data is never missing. Explicitly supplied files spare models the hardest step of real deployments, so leaderboard scores say little about navigating semantically similar distractors. Simply adding random files does not fix this: randomly generated files are trivially distinguishable from target data by superficial features, while manually curating hundreds of related files for each task does not scale. Earlier data-science benchmarks also mostly require short code snippets rather than autonomous exploration and multi-source integration in a realistic shell environment.",
+        "method": "Using the Kaggle ecosystem (646,615 public datasets and human-written notebooks), the authors build CODA-BENCH in three steps.\n\n1. **Data-intensive environments**: they build a weighted co-occurrence graph from datasets used together in notebooks, with edge weights equal to co-occurrence counts, and partition it with the Leiden algorithm at resolution γ=1.0 into semantically coherent communities. For a task whose target data is $D^*\\subset C_k$, all other datasets in the same community ($C_k\\setminus D^*$) act as in-distribution distractors that share topical and structural traits with the target but are irrelevant to the question. Each environment averages 980 data instances across CSV, JSON, Parquet, PDF, and images, totaling 20.3 MB to 45.4 GB.\n\n2. **Solution-based back-construction**: precise numeric outputs in notebook cells (statistics, rankings, correlations, aggregations) serve as solution anchors. Static dataflow analysis traces the minimal set of input files and transformation sequence needed to compute an anchor, and re-execution confirms the result matches within ε=10⁻⁶. An LLM then formulates a natural-language question from the output and solution path without leaking the path, and human annotators remove ambiguous items.\n\n3. **Adversarial evolution and verification**: task difficulty is framed as a generator–discriminator game. The generator increases difficulty or repairs defects, while an ensemble of three randomly sampled models from a pool of four LLMs (GPT-5.2, Claude-Sonnet-4.5, Gemini-3.0-Flash-Preview, Kimi-K2) computes the solve rate each round. Above threshold τ=0.667, explicit hints are removed; at zero solve rate, failure is diagnosed as either a task defect (missing information, ambiguity, multiple matching datasets) or genuine difficulty; in between, a human verifies solvability before acceptance, for at most 5 iterations. Human review also rejected 12% of evolved tasks for over-generalization.",
+        "trace": "Appendix D gives a complete instance from community_0: among 154 datasets and 441 files, the question is \"How many rows represent cancellations and what percentage of all rows does this represent?\" The target file is `onlineretail/source/OnlineRetail.csv` (45.6 MB, 541,909 rows, 8 columns, signal-to-noise ratio 0.002). The agent must locate it among 154 datasets, load it with `latin-1` encoding, identify cancellations via `Quantity < 0`, count them, and round the percentage to two decimals, yielding `10624; 1.96%`. Appendix F shows a contrasting failure: asked for the number of competitions enabled between May 2021 and June 2023 containing generative-AI keywords (answer 10), GPT-5.5 was misled by the word \"competitions\" into selecting a dataset covering only through September 2022; its code was correct but returned 2 because it missed the complete `meta_kaggle` dataset.",
+        "inputs_outputs": "Each task provides a natural-language analytical question and an isolated Linux filesystem $F=F_{target}\\cup F_{distractor}$. Starting at the root directory, the agent knows neither file paths, filenames, nor data schemas, and must explore autonomously, write code, and write its answer to `result.txt`. Two metrics are reported: **Discovery Accuracy (DA)** measures data intelligence and counts a task correct only when the set of files accessed by the agent exactly equals the ground-truth target set; **Execution Accuracy (EA)** measures end-to-end code intelligence after normalizing the output (rounding, whitespace removal, case standardization). The Docker sandbox fixes Python 3.11 with pandas/numpy/matplotlib/scikit-learn, 4GB memory, 2 CPU cores, a 600-second per-task timeout, and read-only data mounts to prevent tampering; commercial CLIs use default settings, while OpenHands v1.7 and mini-swe-agent v2.0.0 use temperature 0.",
+        "results": "Starting from 323 communities, the pipeline selected 31 communities (829 datasets, 30,624 notebooks), extracted 1,395 solution anchors and the same number of candidate questions, evolved them to 1,153 entering human verification, and finally accepted **1,009 tasks** (72.3% pass rate from question generation to final benchmark). A **CODA-HARD** subset of 119 tasks requires discovering at least two target files and a reference solution longer than 30 effective lines of code (average 1421.7 vs 980.8 files; 2.4 vs 1.3 key files). Both DA and EA are higher-is-better percentages; costs are average USD per task (Claude Code uses built-in billing, others are estimated from OpenRouter pricing). Key Table 4 rows:\n\n| System | Backbone | DA (%) | EA (%) | CODA-HARD EA (%) | Avg. turns | $/task |\n|---|---|---|---|---|---|---|\n| Mini-SWE-agent | GPT-5.5 | 83.0 | **61.1** | **49.6** | 32.5 | ~0.39 |\n| OpenHands | GPT-5.5 | 82.1 | 59.7 | 44.5 | 18.1 | ~0.65 |\n| Codex CLI | GPT-5.5 (xhigh) | 75.0 | 60.5 | 42.9 | 6.8 | ~1.42 |\n| Codex CLI | GPT-5.5 | 74.9 | 60.3 | 47.9 | 6.8 | ~1.39 |\n| Claude Code | Sonnet-4.6 | 77.9 | 53.8 | 42.9 | 14.7 | 0.11 |\n| Claude Code | Opus-4.7 | 77.3 | 51.9 | 45.4 | 16.1 | 0.22 |\n| OpenHands | DeepSeek-V4-Pro | 75.9 | 49.0 | 36.1 | 35.8 | ~0.15 |\n| OpenHands | Kimi-K2.6 | 71.5 | 43.8 | 37.0 | 39.4 | ~0.41 |\n\n**Reading the numbers**: the best system reaches only 61.1% EA, so nearly four in ten tasks fail end-to-end; even the highest DA (83.0%) means the best agent misses the correct files in about 17% of tasks. All systems drop sharply on CODA-HARD, with a maximum of 49.6% EA. The oracle-path ablation isolates the bottleneck: on CODA-HARD, Claude Code (Sonnet-4.6) rises from 45.4% to 73.1% (+27.7 points) and OpenHands (GPT-5.5) from 44.5% to 68.9% (+24.4 points), yet even with exact file paths given, average accuracy is only 71.0%; the remaining 29% fails due to cross-schema integration, domain ambiguity, and multi-step reasoning. Correlations with GPT-5.5 performance show that signal-to-noise ratio predicts difficulty (ρ=0.466, p<0.01) and data volume hurts (ρ=−0.461, p<0.01, with communities above 8GB near zero accuracy), while raw file count is not significant (ρ=−0.271, p=0.148): semantically similar distractors, not file count alone, make the task hard. On cost, Claude Code (Sonnet-4.6) achieves 53.8% EA at $0.11/task and 81,714 tokens, versus Codex CLI at $1.39/task, 380,558 tokens, and 60.3% EA.",
+        "contributions": "The authors claim three contributions: (1) the first benchmark jointly evaluating code and data intelligence in a data-intensive environment, using community-level (average 980-file) in-distribution distractors; (2) a reproducible, scalable construction pipeline combining co-occurrence community detection, solution-anchor back-construction from verified notebook outputs, and model-solve-rate-controlled adversarial evolution with human verification; (3) DA/EA metrics, the CODA-HARD subset, and a 200-case failure attribution quantifying how much data discovery and code generation each contribute to failures.",
+        "limitations": "Several boundaries matter. First, failure modes shift with model capability: across 200 manually analyzed failures, GPT-5.5 fails most often at code generation (44.0%) rather than data discovery (33.0%), whereas the weaker Kimi-K2.6 fails mainly at data discovery (40.7% vs 34.7% for code) with more execution errors (12.6% vs 6.5%). Once an agent selects the wrong files, later code edits cannot recover, but stronger models already move their errors toward analysis and programming. Second, more interaction rounds cannot compensate for weaker models: within OpenHands, DeepSeek-V4-Pro needs 35.8 rounds for 49.0% EA while Opus-4.7 needs 24.4 rounds for 49.3%; Kimi-K2.6 uses 39.4 rounds for only 43.8%. Third, the benchmark carries domain bias and contamination risk: Kaggle emphasizes exploratory analysis and predictive modeling, its datasets are cleaner than enterprise repositories, and its workflows are single-user notebooks rather than ETL pipelines or real-time analytics; public Kaggle data may appear in training corpora, so the authors plan periodic releases post-dating model cutoffs and private-domain extensions. Fourth, the paper reports no variance or confidence intervals across runs, and mixes built-in billing with OpenRouter estimates for cost.",
+        "cost": "Construction requires parsing 30,624 Kaggle notebooks, building the co-occurrence graph and Leiden communities, and tracing plus re-executing 1,395 candidate anchors; adversarial evolution samples 3 LLM discriminators per round (up to 5 rounds) before human verification (1,153 tasks reviewed, 1,009 accepted, with 12% of evolved tasks rejected for over-generalization). Evaluation consumes roughly 80k–390k tokens and $0.11–$1.42 per task under a 600-second timeout and 4GB memory cap. The paper does not report total human annotation hours or aggregate API spending for building the benchmark.",
+        "relevance": "Directly relevant to the research questions on whether benchmark tasks, environments, success criteria, and metrics reliably measure what they claim, and on process-level failure diagnosis: CODA-BENCH makes the usually omitted data-discovery stage explicit as DA, and uses an oracle ablation plus 200-case failure attribution to separate data discovery, code generation, task understanding, and execution errors. Knowledge-base analysis: it complements benchmark-auditing and data-science-agent work in this library by turning large volumes of topically similar distractor files themselves into the evaluation variable rather than auditing tasks whose data is already given."
+      },
+      "locators": {
+        "e1": "p2 1. Introduction",
+        "e2": "p1 1. Introduction",
+        "e3": "p1 1. Introduction",
+        "e4": "p2 1. Introduction",
+        "e5": "p2 1. Introduction",
+        "e6": "p2 1. Introduction",
+        "e7": "p2 1. Introduction",
+        "e8": "p2 1. Introduction",
+        "e9": "p3 3.1 Data-Intensive Environment Construction",
+        "e10": "p4 3.1 Data-Intensive Environment Construction",
+        "e11": "p4 3.1 Data-Intensive Environment Construction",
+        "e12": "p4 3.2 Solution-Based Task Construction",
+        "e13": "p4 3.2 Solution-Based Task Construction",
+        "e14": "p4 3.2 Solution-Based Task Construction",
+        "e15": "p4 3.3 Adversarial Task Evolution",
+        "e16": "p5 3.4 Pipeline Statistics",
+        "e17": "p5 3.4 Pipeline Statistics",
+        "e18": "p5 4.1 Task Definition",
+        "e19": "p5 4.1 Task Definition",
+        "e20": "p5 4.2 Evaluation Metrics",
+        "e21": "p5 4.2 Evaluation Metrics",
+        "e22": "p6 4.3 Benchmark Statistics",
+        "e23": "p6 5.1 Experimental Setup",
+        "e24": "p7 5.2 Main Results",
+        "e25": "p7 5.2 Main Results",
+        "e26": "p7 5.4 Cost-Performance Analysis",
+        "e27": "p7 5.4 Cost-Performance Analysis",
+        "e28": "p8 6.1 Challenges Arising from Intensive Data",
+        "e29": "p8 6.1 Challenges Arising from Intensive Data",
+        "e30": "p8 Figure 4",
+        "e31": "p8 Figure 4",
+        "e32": "p8 6.2 Impact of Data-Intensive Environments",
+        "e34": "p8 6.2 Impact of Data-Intensive Environments",
+        "e35": "p9 6.3 Analysis of Interaction Behavior",
+        "e36": "p9 6.3 Analysis of Interaction Behavior",
+        "e37": "p9 6.4 Error Attribution",
+        "e38": "p9 6.4 Error Attribution",
+        "e39": "p9 6.4 Error Attribution",
+        "e40": "p21 C. Example of Benchmark Construction",
+        "e41": "p25 C. Quality Control through Human Verification",
+        "e42": "p26 D. Tasks Illustration",
+        "e43": "p26 D. Tasks Illustration",
+        "e44": "p27 E.1 Evaluation Environment",
+        "e45": "p27 E.1 Evaluation Environment",
+        "e46": "p27 E.2 Agent Configurations",
+        "e47": "p31 G. Prompts",
+        "e48": "p37 H. Limitations and Future Directions",
+        "e49": "p37 H. Limitations and Future Directions"
+      },
+      "related": {
+        "agentsuite": "都关心 Agent 评测的效度与可定位诊断：AgentSuite 在任务生成后按用户/环境/真值/评测四组件审计既有基准，CODA-BENCH 则在构造阶段用共现社区、锚点重跑和对抗演化预防无效任务，并同样给出失败归因。",
+        "dsgym": "同属数据科学 Agent 评测：DSGym 以统一容器执行环境评测并过滤不读数据也能答对的任务，CODA-BENCH 进一步把「从约 980 个同主题干扰文件中自主发现目标数据」单列为 DA 指标，并通过 Oracle 消融量化其难度。",
+        "fantastic-bugs": "互补的基准质量控制证据：Fantastic Bugs 从测量学信号出发事后审计并修订已有基准缺陷，CODA-BENCH 用多模型求解率与人工核验在构造期控制任务歧义与唯一性，两者都强调基准需要持续验证而非一次性发布。"
+      }
+    }
+  }
+}
