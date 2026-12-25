@@ -470,5 +470,13 @@
     "page_count": 37,
     "file": ".local/coda-bench/paper.pdf",
     "downloaded_at": "2026-12-25"
+  },
+  "goodhart-mirage": {
+    "url": "https://arxiv.org/pdf/2612.39507v1",
+    "source_url": "https://arxiv.org/pdf/2612.39507v1",
+    "sha256": "0159d04ded192ce0998178c68bb1d5f1ed5ab46f21a0c84bb993686eabfa7f86",
+    "page_count": 73,
+    "file": ".local/goodhart-mirage/paper.pdf",
+    "downloaded_at": "2026-12-25"
   }
 }
