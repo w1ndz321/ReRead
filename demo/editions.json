@@ -40,7 +40,7 @@
       35
     ],
     "scope": "full",
-    "sha256": "cd6fc9ae3c88ba3ecad26a5a791c98e4bc8b4cef8db06972d3d63c5a6eae9bfd",
+    "sha256": "eb2daa51535ee0a0095a86384297b8bf4b785b369452722c107eb8d2fe15e879",
     "source_sha256": "2dee5952ee3627ce4076657178e9d216a2b8d81f31775aa72983768ce0176ec8",
     "title_zh": "智能体分岔路径花园",
     "width": 612.0
@@ -104,7 +104,7 @@
       53
     ],
     "scope": "annotated",
-    "sha256": "c503063d1ed48628e27414e2080eb515966e8985e4fd1765eeffd0517bf70157",
+    "sha256": "d40014ac5169e357c4df680c6e47055fbf6c440ddbc2332a826c924b94fabe1f",
     "source_sha256": "d2023d390e33c120c5ddcb6b8d29aae021671877864a21241fc55a407b01e3cc",
     "title_zh": "CauSciBench：大语言模型能否在真实科学研究中自动完成因果推断？",
     "width": 612.0
@@ -224,7 +224,7 @@
       37
     ],
     "scope": "full",
-    "sha256": "13190cf3a6c586a7bc40b2d3107a9d6a96473842888c32c09228ac24d740fcff",
+    "sha256": "5642cfa01fd98e4b63c85f271d93bb73da786e1f5a428a4a511241a4ba3aff35",
     "source_sha256": "f7952e98bfbf69cd3900103013fe7b2e8ac4bdc1a5b7af8041009dfa117cfae1",
     "title_zh": "DSGym · 用于评估和训练数据科学智能体的综合框架",
     "width": 612.0
@@ -252,7 +252,7 @@
   },
   "many-ai-analysts": {
     "content_sha256": "c1e8bcff0c0684f9f7e60f38265f96c90d26099ad02d817536b77843a7c80555",
-    "height": 841.89,
+    "height": 841.92,
     "pages": [
       1,
       2,
@@ -269,10 +269,10 @@
       24
     ],
     "scope": "body",
-    "sha256": "a4c912d488ecac4703780f9d8d0f9ceec002486f85b11ee6e9ce3552e41d9cd8",
+    "sha256": "d6cd9943ba8c2a426a264f1ef3475b30f3a00989bc6b0536d69f118befd45f35",
     "source_sha256": "07c9f12858a594d90aecea05c85e479e1736c8e24e17fb23cbbc07b148412fb7",
     "title_zh": "多位 AI 分析员，同一份数据：探索智能体数据科学的分析多重宇宙",
-    "width": 595.276
+    "width": 594.96
   },
   "measuring-cot-faithfulness": {
     "content_sha256": "b6f961309ad85b0ce75a1d2c1e03889bd4597f3223e468472d1620d22f8e4abc",
@@ -402,7 +402,7 @@
       20
     ],
     "scope": "full",
-    "sha256": "19b2278f7aca913411b0694952562e28da6a4c273e45f089d8133c6224811ca7",
+    "sha256": "6eb6f5c0204205626e7b2169753ccf072b7412c7169df1124ff0c87774e2e439",
     "source_sha256": "2c7c91f3aab411df69d8ae2255dab111cf3109547e36ed12c8c38923a1021dce",
     "title_zh": "AgentSuite：用组件化基准审计流水线迈向更可靠的智能体评测",
     "width": 612.0
@@ -444,7 +444,7 @@
       31
     ],
     "scope": "full",
-    "sha256": "0c1a54d2e0c2a9d77983f902ffc28365a1208da30723e906d33069e4967b6255",
+    "sha256": "75134e643060cf2ed9970ad78a3455e53c733c13df37f361466f002cad496da0",
     "source_sha256": "ce47855e80880a034152c7511e39798637ad744bfd244d0e6f0ced6ed1cf8e8f",
     "title_zh": "AI 基准中的离谱 Bug 以及去哪里找它们",
     "width": 612.0
@@ -466,7 +466,7 @@
       11
     ],
     "scope": "full",
-    "sha256": "46b2c98e15433503610d6dee384f2cc31222af248e74dd6a371c7e25f755facd",
+    "sha256": "8752857bf2a61f952d5a98f54f2ac318d7fee036e6cc4a10707db45d8b94a7bc",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 594.96
@@ -500,7 +500,7 @@
       23
     ],
     "scope": "full",
-    "sha256": "f754b4bcf0b7ab4fc49d5a0f8adf9ad5cc845e6222ee01dab989e347698de251",
+    "sha256": "753ebf716186742484e7f894f55f2b2f377930e2e0d0b5a7b57c2ef2559b49a0",
     "source_sha256": "f88f3ac0ad46de72977a3367ceda67c9cbe13ef2f02a26003bb4c83f4f320250",
     "title_zh": "ARD-Review：生成准确、合理且多样的 AI 审稿意见",
     "width": 612.0
@@ -548,7 +548,7 @@
       37
     ],
     "scope": "full",
-    "sha256": "0bdb1154cd4384224528208b8247bdd289d99e29fcf44e01e4b7abdbf77a23d0",
+    "sha256": "3ab94e889c1547df82093cba18decaa7369276af4f2d14b2edef464fdb579c98",
     "source_sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
     "title_zh": "CODA-BENCH：代码 Agent 能处理数据密集型任务吗？",
     "width": 612.0
@@ -632,7 +632,7 @@
       73
     ],
     "scope": "full",
-    "sha256": "083ef24869001a69fb38ebbe878e072f17ffe174beb6039b5eda6327231088c3",
+    "sha256": "cbd399c112a5bdec6f06274f2901307609755a94ec9edd2b0b896eb9d3c33485",
     "source_sha256": "0159d04ded192ce0998178c68bb1d5f1ed5ab46f21a0c84bb993686eabfa7f86",
     "title_zh": "The Goodhart Mirage：前沿基准如何扭曲排名并虚增优化收益",
     "width": 612.0
@@ -655,7 +655,7 @@
       12
     ],
     "scope": "full",
-    "sha256": "2fcdf5d87281b92bd56dec141a0a060ce7dbd070d2c280a626fe82ec95056aae",
+    "sha256": "ab41b183c0443bb77ca50053d7c92b213f35e353e478d7d6359278da6c04ff09",
     "source_sha256": "64f4280280e734598d22fb4b16c771cae5296a2469f0e013af6dc97fdc04363c",
     "title_zh": "让重要任务成为基准：保持模型排名的数据集选择",
     "width": 612.0
