@@ -261,3 +261,15 @@ class SourceLayoutTest(unittest.TestCase):
         self.assertIn("$7.5", out)
         self.assertEqual(out.count("[MATH]"), 1)
         self.assertIn("公式 [MATH] 保留。", out)
+
+    def test_math_layout_guards(self):
+        from starter.typeset import CSS, FIT
+        # Chinese mixed with inline math must stay left-aligned; justify stretches
+        # character gaps whenever a wide formula forces an awkward line break.
+        self.assertIn("text-align:left", CSS)
+        self.assertNotIn("text-align:justify", CSS)
+        # Display formulas are measured via a Range over MathML contents (a full
+        # block would always report the column width) and scaled to the column.
+        self.assertIn("createRange()", FIT)
+        self.assertIn('data-display="2"', FIT)
+        self.assertIn("const over =", FIT)

@@ -110,7 +110,7 @@ html,body{margin:0;background:white;color:#182622;print-color-adjust:exact}
 article{position:relative;break-after:page;overflow:hidden}
 article:last-child{break-after:auto}
 main{font:11pt/1.32 "Times New Roman","Songti SC","Noto Serif CJK SC","Microsoft YaHei",serif;
- text-align:justify;display:flow-root;column-gap:1.5em;overflow-wrap:anywhere}
+ text-align:left;display:flow-root;column-gap:1.5em;overflow-wrap:anywhere}
 h1,h2,h3,h4,strong,th{font-family:Arial,"PingFang SC","Noto Sans CJK SC",sans-serif}
 h1,h2,h3,h4{line-height:1.3;margin:.6em 0 .4em;break-after:avoid;text-align:left}
 h1{text-align:center;column-span:all;font-size:1.58em;margin:0 0 .75em}
@@ -126,7 +126,9 @@ main.tight p,main.tight ul,main.tight ol{margin-bottom:.3em}
 main.tight h2,main.tight h3,main.tight h4{margin:.35em 0 .22em}
 main.tight table{margin:.32em auto}
 code,pre{white-space:pre-wrap;font: .86em/1.3 monospace}
-.tex[data-display="2"]{display:block;text-align:center;margin:.5em auto}
+.tex[data-display="2"]{display:block;text-align:center;margin:.22em auto;max-width:100%;break-inside:avoid;line-height:1.1}
+.katex{font-size:1.04em}
+.katex-display{margin:.25em 0}
 footer{position:absolute;left:0;right:0;text-align:center;bottom:3.6%;font:9pt Arial;color:#53645f}
 """
 CLIP = """async () => {
@@ -158,9 +160,29 @@ FIT = """async () => {
   const bad = [];
   for(const main of document.querySelectorAll('main')) {
     const box = main.parentElement;
+    const cols = Number(main.style.columnCount) || 1;
+    const colW = cols > 1 ? (main.clientWidth - (cols - 1) * 14) / cols : main.clientWidth;
+    // MathML display math is a full-width block; a Range over its contents gives
+    // the real glyph width (including \tag) for both plain and tagged equations.
+    const texWidth = (el) => {
+      const m = el.querySelector('math');
+      if(!m) return 0;
+      const r = document.createRange();
+      r.selectNodeContents(m);
+      return r.getBoundingClientRect().width;
+    };
+    const scaleTex = () => {
+      for(const el of main.querySelectorAll('.tex[data-display="2"]')) {
+        el.style.fontSize = '';
+        const w = texWidth(el);
+        if(w > colW - 4) el.style.fontSize = (((colW - 6) / w) * 100).toFixed(2) + '%';
+      }
+    };
     const fits = () => {
+      scaleTex();
       const rect=main.getBoundingClientRect();
-      return rect.bottom<=box.querySelector('footer').getBoundingClientRect().top-12 &&
+      const over = [...main.querySelectorAll('.tex[data-display="2"]')].some(t => texWidth(t) > colW + 1);
+      return !over && rect.bottom<=box.querySelector('footer').getBoundingClientRect().top-12 &&
         main.scrollWidth<=main.clientWidth+2;
     };
     const tryFit = (size, leading, tight) => {

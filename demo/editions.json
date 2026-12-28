@@ -450,7 +450,7 @@
     "width": 612.0
   },
   "unfair-evaluators": {
-    "content_sha256": "e92fdbc3870b615279d08ac7102b7b96707b07e5c11590fb6e237366ad55c014",
+    "content_sha256": "0b2e82d45aab787c430ac798a094d5dd6125991ead741b93cee7248d22519f93",
     "height": 841.92,
     "pages": [
       1,
@@ -466,7 +466,7 @@
       11
     ],
     "scope": "full",
-    "sha256": "240a7fdbd1ff48496470ad94b87a742d2e3166a20bb939f4788474a754353401",
+    "sha256": "46b2c98e15433503610d6dee384f2cc31222af248e74dd6a371c7e25f755facd",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 594.96
@@ -638,7 +638,7 @@
     "width": 612.0
   },
   "tasks-that-matter": {
-    "content_sha256": "4c748115e98eaa600951654bedccfe1be55e9d3a87d06df1ffc89527f197424d",
+    "content_sha256": "55084201ffe464588813e7c8299c09af7e32b9082b96b5557f1f673e697e22bb",
     "height": 792.0,
     "pages": [
       1,
@@ -655,7 +655,7 @@
       12
     ],
     "scope": "full",
-    "sha256": "1bcb0c375ebd988380bf641b58939589c347838972b105876cc545d28b4f641f",
+    "sha256": "2fcdf5d87281b92bd56dec141a0a060ce7dbd070d2c280a626fe82ec95056aae",
     "source_sha256": "64f4280280e734598d22fb4b16c771cae5296a2469f0e013af6dc97fdc04363c",
     "title_zh": "让重要任务成为基准：保持模型排名的数据集选择",
     "width": 612.0
