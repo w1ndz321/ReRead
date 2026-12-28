@@ -176,11 +176,11 @@ FIT = """async () => {
     }
     if(!tryFit(a,1.32,false)) {
       let ok = false;
-      for(const [fsize, llo, lhi] of [[7.5,1.1,1.32],[7.0,1.06,1.18]]) {
-        let hi=lhi;
+      for(const [fsize, lo0, hi0] of [[7.5,1.1,1.32],[7.0,1.06,1.18]]) {
+        let lo=lo0, hi=hi0;
         for(let i=0;i<10;i++) {
-          const x=(llo+hi)/2;
-          if(tryFit(fsize,x,true)) hi=x;
+          const x=(lo+hi)/2;
+          if(tryFit(fsize,x,true)) hi=x; else lo=x;
         }
         if(tryFit(fsize,hi,true)) { ok = true; break; }
       }

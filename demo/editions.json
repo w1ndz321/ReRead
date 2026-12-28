@@ -636,5 +636,28 @@
     "source_sha256": "0159d04ded192ce0998178c68bb1d5f1ed5ab46f21a0c84bb993686eabfa7f86",
     "title_zh": "The Goodhart Mirage：前沿基准如何扭曲排名并虚增优化收益",
     "width": 612.0
+  },
+  "tasks-that-matter": {
+    "content_sha256": "4c748115e98eaa600951654bedccfe1be55e9d3a87d06df1ffc89527f197424d",
+    "height": 792.0,
+    "pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "scope": "full",
+    "sha256": "1bcb0c375ebd988380bf641b58939589c347838972b105876cc545d28b4f641f",
+    "source_sha256": "64f4280280e734598d22fb4b16c771cae5296a2469f0e013af6dc97fdc04363c",
+    "title_zh": "让重要任务成为基准：保持模型排名的数据集选择",
+    "width": 612.0
   }
 }

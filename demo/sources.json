@@ -478,5 +478,13 @@
     "page_count": 73,
     "file": ".local/goodhart-mirage/paper.pdf",
     "downloaded_at": "2026-12-25"
+  },
+  "tasks-that-matter": {
+    "url": "https://arxiv.org/pdf/2606.27997v1",
+    "source_url": "https://arxiv.org/pdf/2606.27997v1",
+    "sha256": "64f4280280e734598d22fb4b16c771cae5296a2469f0e013af6dc97fdc04363c",
+    "page_count": 12,
+    "file": ".local/tasks-that-matter/paper.pdf",
+    "downloaded_at": "2026-12-28"
   }
 }
