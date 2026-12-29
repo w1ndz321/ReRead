@@ -40,7 +40,7 @@
       35
     ],
     "scope": "full",
-    "sha256": "eb2daa51535ee0a0095a86384297b8bf4b785b369452722c107eb8d2fe15e879",
+    "sha256": "c694c06006d3855f144d4de7eb5620cc0498f33bb93552ffd5c3a596fb7337fa",
     "source_sha256": "2dee5952ee3627ce4076657178e9d216a2b8d81f31775aa72983768ce0176ec8",
     "title_zh": "智能体分岔路径花园",
     "width": 612.0
@@ -104,7 +104,7 @@
       53
     ],
     "scope": "annotated",
-    "sha256": "d40014ac5169e357c4df680c6e47055fbf6c440ddbc2332a826c924b94fabe1f",
+    "sha256": "f3aaac2fa6d1306fdbdb3ca9ecd786fdde3fef8d2ad37dc6a3cacc0aaf98bd71",
     "source_sha256": "d2023d390e33c120c5ddcb6b8d29aae021671877864a21241fc55a407b01e3cc",
     "title_zh": "CauSciBench：大语言模型能否在真实科学研究中自动完成因果推断？",
     "width": 612.0
@@ -182,7 +182,7 @@
     "width": 612.0
   },
   "dsgym": {
-    "content_sha256": "f724beb5da0a4605d253744abe908827ad96abf4c924934dd9b59953b20cf3c3",
+    "content_sha256": "e9bc06c1f44531d137fec6fc5d1fdba5c18eae996807d859c1399734f1ad097c",
     "height": 792.0,
     "pages": [
       1,
@@ -224,7 +224,7 @@
       37
     ],
     "scope": "full",
-    "sha256": "5642cfa01fd98e4b63c85f271d93bb73da786e1f5a428a4a511241a4ba3aff35",
+    "sha256": "3672761b5b4025c4c2d1644ac687e76758ac20ae87c2caf82b469e2cf7758ef8",
     "source_sha256": "f7952e98bfbf69cd3900103013fe7b2e8ac4bdc1a5b7af8041009dfa117cfae1",
     "title_zh": "DSGym · 用于评估和训练数据科学智能体的综合框架",
     "width": 612.0
@@ -252,7 +252,7 @@
   },
   "many-ai-analysts": {
     "content_sha256": "c1e8bcff0c0684f9f7e60f38265f96c90d26099ad02d817536b77843a7c80555",
-    "height": 841.92,
+    "height": 841.89,
     "pages": [
       1,
       2,
@@ -269,10 +269,10 @@
       24
     ],
     "scope": "body",
-    "sha256": "d6cd9943ba8c2a426a264f1ef3475b30f3a00989bc6b0536d69f118befd45f35",
+    "sha256": "2c90f85cd0b09aebb34cd17e5a29792f607145a66ef2e128dac437ea6173cef4",
     "source_sha256": "07c9f12858a594d90aecea05c85e479e1736c8e24e17fb23cbbc07b148412fb7",
     "title_zh": "多位 AI 分析员，同一份数据：探索智能体数据科学的分析多重宇宙",
-    "width": 594.96
+    "width": 595.276
   },
   "measuring-cot-faithfulness": {
     "content_sha256": "b6f961309ad85b0ce75a1d2c1e03889bd4597f3223e468472d1620d22f8e4abc",
@@ -402,7 +402,7 @@
       20
     ],
     "scope": "full",
-    "sha256": "6eb6f5c0204205626e7b2169753ccf072b7412c7169df1124ff0c87774e2e439",
+    "sha256": "c6531b467e6bcaf370f25f50b7d9ceb2f826fd741f4242635fe0b7aaf8ed153f",
     "source_sha256": "2c7c91f3aab411df69d8ae2255dab111cf3109547e36ed12c8c38923a1021dce",
     "title_zh": "AgentSuite：用组件化基准审计流水线迈向更可靠的智能体评测",
     "width": 612.0
@@ -444,14 +444,14 @@
       31
     ],
     "scope": "full",
-    "sha256": "75134e643060cf2ed9970ad78a3455e53c733c13df37f361466f002cad496da0",
+    "sha256": "218c17e4896c67dc2201f0521edc4b5085ab523c2ea8ba34a5ca1a25f341e201",
     "source_sha256": "ce47855e80880a034152c7511e39798637ad744bfd244d0e6f0ced6ed1cf8e8f",
     "title_zh": "AI 基准中的离谱 Bug 以及去哪里找它们",
     "width": 612.0
   },
   "unfair-evaluators": {
-    "content_sha256": "0b2e82d45aab787c430ac798a094d5dd6125991ead741b93cee7248d22519f93",
-    "height": 841.92,
+    "content_sha256": "2774a734ca530d5a0fe34880a08b77870dc17e9a7da2b61b2b50cef4a1821cca",
+    "height": 841.89,
     "pages": [
       1,
       2,
@@ -466,10 +466,10 @@
       11
     ],
     "scope": "full",
-    "sha256": "8752857bf2a61f952d5a98f54f2ac318d7fee036e6cc4a10707db45d8b94a7bc",
+    "sha256": "3f756b70d8f5173f5a6723d38b3d45cec342b6eb72922c38b53acfc2e355eb33",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
-    "width": 594.96
+    "width": 595.276
   },
   "ard-review": {
     "content_sha256": "b9d4fb823dc1e7832f37ecbec1ab3c8f29877a4dd701fcc136f57f90f14b3269",
@@ -500,13 +500,13 @@
       23
     ],
     "scope": "full",
-    "sha256": "753ebf716186742484e7f894f55f2b2f377930e2e0d0b5a7b57c2ef2559b49a0",
+    "sha256": "1a878e9861560de5759d8d20826bb3ace81340785526e9b06a15017cc86ee448",
     "source_sha256": "f88f3ac0ad46de72977a3367ceda67c9cbe13ef2f02a26003bb4c83f4f320250",
     "title_zh": "ARD-Review：生成准确、合理且多样的 AI 审稿意见",
     "width": 612.0
   },
   "coda-bench": {
-    "content_sha256": "d92e75c9125184c8ad5bbf58bf2e764af9d1fe54339c1a481d8c7282f926593b",
+    "content_sha256": "2c552c0695703c37a7a62b5f67034168651399c4c9ec80b9725fbb8e6bf60706",
     "height": 792.0,
     "pages": [
       1,
@@ -548,13 +548,13 @@
       37
     ],
     "scope": "full",
-    "sha256": "3ab94e889c1547df82093cba18decaa7369276af4f2d14b2edef464fdb579c98",
+    "sha256": "54dc06f674025be03d932ca3c50aabd08f00101c865047cae104bec80e783045",
     "source_sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
     "title_zh": "CODA-BENCH：代码 Agent 能处理数据密集型任务吗？",
     "width": 612.0
   },
   "goodhart-mirage": {
-    "content_sha256": "9ffcdd3edaa64edaea27493f2724abb6083d7b81ebd6de4b0567530c2c946554",
+    "content_sha256": "d49ca256085a6c110b893ba36c71511c3eb35b55b7a73c47d19d3c939c9b615c",
     "height": 792.0,
     "pages": [
       1,
@@ -632,13 +632,13 @@
       73
     ],
     "scope": "full",
-    "sha256": "cbd399c112a5bdec6f06274f2901307609755a94ec9edd2b0b896eb9d3c33485",
+    "sha256": "bdd9c21001b595ee05aa20db35b2b8be8d857d966ae6079ea418c2d38f39bd55",
     "source_sha256": "0159d04ded192ce0998178c68bb1d5f1ed5ab46f21a0c84bb993686eabfa7f86",
     "title_zh": "The Goodhart Mirage：前沿基准如何扭曲排名并虚增优化收益",
     "width": 612.0
   },
   "tasks-that-matter": {
-    "content_sha256": "55084201ffe464588813e7c8299c09af7e32b9082b96b5557f1f673e697e22bb",
+    "content_sha256": "8841c0a075f38c29d2800b5306a5280dceee445e6498ecf3c90fec6d9ee15ef9",
     "height": 792.0,
     "pages": [
       1,
@@ -655,14 +655,14 @@
       12
     ],
     "scope": "full",
-    "sha256": "ab41b183c0443bb77ca50053d7c92b213f35e353e478d7d6359278da6c04ff09",
+    "sha256": "4751732fd822305d2e18fba5530dbe55ee629764d3f08e88236b0996242fe45d",
     "source_sha256": "64f4280280e734598d22fb4b16c771cae5296a2469f0e013af6dc97fdc04363c",
     "title_zh": "让重要任务成为基准：保持模型排名的数据集选择",
     "width": 612.0
   },
   "agentic-multiverse": {
     "content_sha256": "33070751008003932c8f6794836ea0076be51cf277552b32e90d232d09ff89e8",
-    "height": 841.92,
+    "height": 841.89,
     "pages": [
       1,
       2,
@@ -711,9 +711,9 @@
       45
     ],
     "scope": "full",
-    "sha256": "6de52b786d80f85bbbf7126ae9ec606c6db9a249b4ef6b1ca0179fec0f635caa",
+    "sha256": "a0a9d356454df1ba6aa47e2f91850f3b653acce85b0f80a7350e8a531c428e3f",
     "source_sha256": "9e1c5337d8d86d6ca7b57d52cb0b5ff5723b402ef9e86229a9da5aa2a1f78298",
     "title_zh": "当 AI 分析者意见不合时：Agentic Multiverse Analysis 与实证研究的稳健性",
-    "width": 594.96
+    "width": 595.276
   }
 }

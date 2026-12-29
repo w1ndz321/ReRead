@@ -252,6 +252,35 @@ class SourceLayoutTest(unittest.TestCase):
         reader = self.fake_reader([True, True])
         layout = source_layout(reader)
         self.assertEqual(layout["columns"], 2)
+        self.assertEqual(layout["page_columns"], [2, 2, 2, 2])
+
+    def test_midline_chunks_do_not_trigger_two_columns_and_mixed_appendix_switches(self):
+        from starter.typeset import source_layout
+
+        class OneColWithMidline:
+            cropbox = type("Box", (), {"width": 612.0, "height": 792.0, "left": 0.0})()
+            rotation = 0
+
+            def extract_text(self, visitor_text=None):
+                for y in range(700, 140, -14):
+                    visitor_text("A single column body sentence continues across the center ", [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 72, y], None, 10.0)
+                    visitor_text("and wraps normally to the right margin.", [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 312, y], None, 10.0)
+
+        class TwoColPage:
+            cropbox = type("Box", (), {"width": 612.0, "height": 792.0, "left": 0.0})()
+            rotation = 0
+
+            def extract_text(self, visitor_text=None):
+                for y in range(700, 140, -14):
+                    visitor_text("left column body line here", [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 56, y], None, 10.0)
+                    visitor_text("right column body line here", [1, 0, 0, 1, 0, 0], [1, 0, 0, 1, 314, y], None, 10.0)
+
+        single = type("Reader", (), {"pages": [OneColWithMidline() for _ in range(4)]})()
+        self.assertEqual(source_layout(single)["columns"], 1)
+        self.assertEqual(source_layout(single)["page_columns"], [1, 1, 1, 1])
+
+        mixed = type("Reader", (), {"pages": [TwoColPage(), TwoColPage(), OneColWithMidline(), OneColWithMidline()]})()
+        self.assertEqual(source_layout(mixed)["page_columns"], [2, 2, 1, 1])
 
     def test_currency_dollars_are_not_math(self):
         from starter.typeset import MATH_RE
@@ -268,8 +297,48 @@ class SourceLayoutTest(unittest.TestCase):
         # character gaps whenever a wide formula forces an awkward line break.
         self.assertIn("text-align:left", CSS)
         self.assertNotIn("text-align:justify", CSS)
-        # Display formulas are measured via a Range over MathML contents (a full
-        # block would always report the column width) and scaled to the column.
+        # Display formulas must stay inside their column rather than spanning all columns.
+        self.assertNotIn('.tex[data-display="2"]{break-inside:avoid;column-span:all}', CSS)
+        self.assertIn("figure.span-all{column-span:all}", CSS)
+        # Display formulas are measured via a Range over MathML contents (including \tag cells).
         self.assertIn("createRange()", FIT)
         self.assertIn('data-display="2"', FIT)
         self.assertIn("const over =", FIT)
+
+    def test_markup_groups_captions_fences_and_cjk_bold(self):
+        try:
+            import markdown_it  # noqa: F401
+        except ImportError:
+            self.skipTest("markdown-it-py optional dependency not installed")
+        from starter.typeset import markup
+
+        # Single-column vs full-width figure crop + caption stays below image
+        narrow = markup(Path("."), "![图 1](crop:0.50,0.10,0.90,0.40)\n\n**图 1：** 单栏图注。")
+        self.assertIn('<figure class="img-fig">', narrow)
+        self.assertNotIn("span-all", narrow)
+        self.assertLess(narrow.index("<img"), narrow.index("<figcaption>"))
+
+        wide = markup(Path("."), "![图 2](crop:0.10,0.10,0.90,0.40)\n\n**图 2：** 通栏图注。")
+        self.assertIn('<figure class="img-fig span-all">', wide)
+        self.assertLess(wide.index("<img"), wide.index("<figcaption>"))
+
+        # Table captions preserve original above vs below placement
+        above = markup(Path("."), "**表 1：** 标题在上。\n\n| A | B |\n|---|---|\n| 1 | 2 |")
+        self.assertIn('<figure class="tbl-fig"><figcaption>', above)
+        self.assertLess(above.index("<figcaption>"), above.index("<table>"))
+
+        below = markup(Path("."), "| A | B |\n|---|---|\n| 1 | 2 |\n\n**表 2.** 标题在下。")
+        self.assertIn('<figure class="tbl-fig"><table>', below)
+        self.assertLess(below.index("</table>"), below.index("<figcaption>"))
+
+        # Legacy ::: containers and [[p:...]] anchors do not leak raw syntax
+        fenced = markup(Path("."), ":::figure 图 3｜概览 [[p:3@0.1|查看原图 ⇄]]\n说明内容。\n:::")
+        self.assertNotIn(":::", fenced)
+        self.assertNotIn("[[p:", fenced)
+        self.assertIn("fig-box", fenced)
+
+        # CJK punctuation-adjacent **...** bold does not leak or invert pairing
+        cjk = markup(Path("."), "通过**探索（exploration）**与**选择（selection）**两个环节。**(a) 定义：**说明。")
+        self.assertNotIn("**", cjk)
+        self.assertIn("<strong>探索（exploration）</strong>与<strong>选择（selection）</strong>", cjk)
+        self.assertIn("<strong>(a) 定义：</strong>说明", cjk)
