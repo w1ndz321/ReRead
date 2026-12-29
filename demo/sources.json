@@ -486,5 +486,13 @@
     "page_count": 12,
     "file": ".local/tasks-that-matter/paper.pdf",
     "downloaded_at": "2026-12-28"
+  },
+  "agentic-multiverse": {
+    "url": "https://arxiv.org/pdf/2611.25198v1",
+    "source_url": "https://arxiv.org/pdf/2611.25198v1",
+    "sha256": "9e1c5337d8d86d6ca7b57d52cb0b5ff5723b402ef9e86229a9da5aa2a1f78298",
+    "page_count": 45,
+    "file": ".local/agentic-multiverse/paper.pdf",
+    "downloaded_at": "2026-12-29"
   }
 }
