@@ -315,6 +315,19 @@ def _group_figures_and_tables(rendered):
                 i = j
             continue
 
+        # Preformatted box (e.g. prompt template table) with adjacent table caption
+        if blk.startswith("<pre"):
+            if out and _is_tbl_caption(out[-1]):
+                cap = out.pop()[3:-4].strip()
+                out.append(f'<figure class="tbl-fig"><figcaption>{cap}</figcaption>{blk}</figure>')
+                i += 1
+                continue
+            if i + 1 < n and _is_tbl_caption(blocks[i + 1]):
+                cap = blocks[i + 1][3:-4].strip()
+                out.append(f'<figure class="tbl-fig">{blk}<figcaption>{cap}</figcaption></figure>')
+                i += 2
+                continue
+
         out.append(blk)
         i += 1
     return "\n".join(out)
@@ -439,7 +452,8 @@ ol,ul{padding-left:1.4em}
 figure,aside.callout{margin:.42em 0;break-inside:avoid}
 figure.span-all{column-span:all}
 figcaption{font-size:.88em;line-height:1.34;margin:.28em 0;text-align:left;color:#22332e}
-figure.img-fig img{display:block;margin:0 auto .28em;max-width:100%;max-height:29em}
+figure.img-fig img{display:block;margin:0 auto .28em;max-width:100%;max-height:33em}
+main.tight figure.img-fig img{max-height:42em}
 figure.img-grid table{margin:0 auto .25em;width:100%;border:none;font-size:.82em;line-height:1.3;table-layout:fixed}
 figure.img-grid th,figure.img-grid td{border:none;background:transparent;padding:0 .32em .2em;vertical-align:top;text-align:left;font-weight:normal;font-family:inherit;color:#22332e}
 figure.img-grid th{vertical-align:bottom;text-align:center}
@@ -459,6 +473,7 @@ main.tight h2,main.tight h3,main.tight h4{margin:.32em 0 .2em}
 main.tight figure,main.tight aside.callout{margin:.28em 0}
 main.tight figcaption{font-size:.84em;line-height:1.26;margin:.18em 0}
 code,pre{white-space:pre-wrap;font:.85em/1.3 monospace;overflow-wrap:anywhere}
+figure.tbl-fig pre{background:#f8fbfa;border:.5pt solid #c9d8d3;border-radius:2.5pt;padding:.35em .5em;margin:.25em 0;break-inside:avoid}
 .tex[data-display="2"]{display:block;text-align:center;margin:.2em auto;max-width:100%;break-inside:avoid;line-height:1.12}
 p:has(>.tex[data-display="2"]){margin:.16em 0}
 .katex{font-size:1.04em}

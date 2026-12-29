@@ -331,6 +331,10 @@ class SourceLayoutTest(unittest.TestCase):
         self.assertIn('<figure class="tbl-fig"><table>', below)
         self.assertLess(below.index("</table>"), below.index("<figcaption>"))
 
+        code_tbl = markup(Path("."), "```text\n[Question]\n```\n\n**表 3.** 代码框表题在下。")
+        self.assertIn('<figure class="tbl-fig"><pre>', code_tbl)
+        self.assertLess(code_tbl.index("</pre>"), code_tbl.index("<figcaption>"))
+
         # Legacy ::: containers and [[p:...]] anchors do not leak raw syntax
         fenced = markup(Path("."), ":::figure 图 3｜概览 [[p:3@0.1|查看原图 ⇄]]\n说明内容。\n:::")
         self.assertNotIn(":::", fenced)

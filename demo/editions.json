@@ -450,7 +450,7 @@
     "width": 612.0
   },
   "unfair-evaluators": {
-    "content_sha256": "2774a734ca530d5a0fe34880a08b77870dc17e9a7da2b61b2b50cef4a1821cca",
+    "content_sha256": "4b1b04bf86d697539ec4a71098fc8f74e2c990371402e84cfeb7ba9fcd4c5b7e",
     "height": 841.89,
     "pages": [
       1,
@@ -466,7 +466,7 @@
       11
     ],
     "scope": "full",
-    "sha256": "3f756b70d8f5173f5a6723d38b3d45cec342b6eb72922c38b53acfc2e355eb33",
+    "sha256": "7be1c8df11ede96e7dd15cc92218e2793c920ecbc7539fd4e26b11c41d40b4c7",
     "source_sha256": "e8b5a03e77b5661eae920959691613f0ef53e08d8ff0c20301c26b60b7256eae",
     "title_zh": "大语言模型不是公平的评测者",
     "width": 595.276
@@ -548,13 +548,13 @@
       37
     ],
     "scope": "full",
-    "sha256": "54dc06f674025be03d932ca3c50aabd08f00101c865047cae104bec80e783045",
+    "sha256": "c52ab625ff618e82636e00064c5aba327671d9fd77cfd7938d9834cbdcbdec8a",
     "source_sha256": "d191e5c3de8cda73c23be4b07fab05f4cc19acea8087c540e7b22e1079522c01",
     "title_zh": "CODA-BENCH：代码 Agent 能处理数据密集型任务吗？",
     "width": 612.0
   },
   "goodhart-mirage": {
-    "content_sha256": "d49ca256085a6c110b893ba36c71511c3eb35b55b7a73c47d19d3c939c9b615c",
+    "content_sha256": "dec65f0e3a74c18c552366cc0460547de2563258b1e851c129c59649a36cb3e1",
     "height": 792.0,
     "pages": [
       1,
@@ -632,7 +632,7 @@
       73
     ],
     "scope": "full",
-    "sha256": "bdd9c21001b595ee05aa20db35b2b8be8d857d966ae6079ea418c2d38f39bd55",
+    "sha256": "39d5f19f83e1458dc268f0156e3e51ef0b6357c18afbc47cdb0aa390fbd7cc00",
     "source_sha256": "0159d04ded192ce0998178c68bb1d5f1ed5ab46f21a0c84bb993686eabfa7f86",
     "title_zh": "The Goodhart Mirage：前沿基准如何扭曲排名并虚增优化收益",
     "width": 612.0
