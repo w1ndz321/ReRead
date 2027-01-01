@@ -15,6 +15,8 @@ const typeLabels = {
 let data;
 let originalData;
 let excerptBoard;
+let pdfFinder;
+let pdfReading;
 const params = new URLSearchParams(location.search);
 let topic = "";
 let subtopic = "";
@@ -1126,6 +1128,14 @@ function resolvePdfUrl(paper) {
   if (paper.source?.format === "pdf" && raw) return raw;
   return "";
 }
+function pdfSearchButton(paper) {
+  const button = node("button", "pdf-search-entry", t("搜 PDF 原文/译文"));
+  button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.setAttribute("aria-controls", "pdf-search-dialog");
+  button.onclick = () => pdfFinder.show(paper.id);
+  return button;
+}
 function fulltextKindLabel(kind) {
   const map = {
     prose: t("正文"),
@@ -1167,9 +1177,13 @@ function scrollPaneToPage(pane, selector, page, progress = 0, smooth = false) {
 }
 // Each spread has a single vertical position. Its two PDF pages share that
 // position even if one file arrives late, or the original page numbers skip.
-function renderBilingualReader(paper, reader) {
+function renderBilingualReader(paper, reader, pdfView = null) {
+  const searchFile = pdfView?.file;
+  const viewAbort = searchFile ? new AbortController() : null;
+  const pdfLabel = searchFile?.kind === "translation" ? "译文 PDF" : "原文 PDF";
+  const viewLabel = searchFile ? t(pdfLabel) : translationLabel(paper);
   document.body.classList.add("bilingual-mode");
-  document.title = paper.title + " · " + translationLabel(paper) + " · ReRead";
+  document.title = paper.title + " · " + viewLabel + " · ReRead";
   const shell = node("section", "spread-reader");
   const bar = node("header", "spread-bar");
   const pane = node("div", "spread-pane");
@@ -1190,13 +1204,20 @@ function renderBilingualReader(paper, reader) {
   const heading = node("div", "spread-heading");
   const title = node("span", "spread-title", paper.title);
   title.title = paper.title;
-  const back = control("←", "列表", () => {
+  const back = control("←", pdfView?.hit ? "返回搜索结果" : "列表", () => {
+    if (pdfView?.hit) { history.back(); return; }
     history.pushState(null, "", location.pathname + location.search);
     showRoute();
     window.scrollTo(0, savedScroll);
   });
-  const scope = node("span", "spread-scope", translationLabel(paper));
+  const scope = node("span", "spread-scope", viewLabel);
   heading.append(back, title, scope);
+  let returnResults;
+  if (pdfView?.hit) {
+    returnResults = control(t("搜索结果"), "返回搜索结果", () => history.back());
+    returnResults.className = "pdf-search-return";
+    heading.append(returnResults);
+  }
 
   const nav = node("div", "spread-nav");
   const prev = control("‹", "上一页", () => jump(current - 1));
@@ -1237,13 +1258,14 @@ function renderBilingualReader(paper, reader) {
   const menu = node("div", "spread-menu");
   const english = resolvePdfUrl(paper);
   const chinese = paper.edition?.url || paper.translation_pdf;
-  const download = link(t("原文 PDF") + " ↗", english, "", true);
+  const download = link(t(pdfLabel) + " ↗", searchFile ? searchFile.url + "#page=" + pdfView.physical : english, "", true);
   if (!paper.personal && paper.card)
     menu.append(link(t("阅读短卡"), "#paper/" + paper.id + "/short"));
   menu.append(link(paper.personal && !paper.card ? "论文详情" : t("查看卡片"), "#paper/" + paper.id), download);
   if (excerptBoard) menu.append(excerptBoard.entryButton());
-  if (chinese) menu.append(link(t("阅读版 PDF") + " ↗", chinese, "", true));
-  if (paper.translation_pdf && paper.edition)
+  if (pdfFinder && !pdfView?.hit) menu.append(pdfSearchButton(paper));
+  if (!searchFile && chinese) menu.append(link(t("阅读版 PDF") + " ↗", chinese, "", true));
+  if (!searchFile && paper.translation_pdf && paper.edition)
     menu.append(link(t("原译本 PDF") + " ↗", paper.translation_pdf, "", true));
   extra.append(more,menu);
   tools.append(reduce,fit,enlarge,layout,extra);
@@ -1252,13 +1274,13 @@ function renderBilingualReader(paper, reader) {
     if (!extra.contains(event.target)) extra.open = false;
   };
 
-  let current = 0, zoom = 1, disposed = false, timer, frame;
+  let current = 0, zoom = 1, disposed = false, timer, frame, initialHit = true;
   let spreads = [], pairedPages = [], lastHeight = 0;
   const pending = new Map(), documents = new Map(), visible = new Set();
   const pageKey = "reread-page-" + paper.id;
   const originalCount = paper.source.page_count;
   let saved = 0;
-  try { saved = Number(localStorage.getItem(pageKey)); } catch { /* optional */ }
+  if (!searchFile) try { saved = Number(localStorage.getItem(pageKey)); } catch { /* optional */ }
   function syncNav() {
     if (!spreads.length) return;
     prev.disabled = current === 0;
@@ -1266,8 +1288,8 @@ function renderBilingualReader(paper, reader) {
     if (document.activeElement !== number) number.value = String(current + 1);
     picker.selectedIndex = current;
     const p = spreads[current].page;
-    download.href = english + "#page=" + p;
-    scope.textContent = layout.value === "en" ? t("原文")
+    download.href = searchFile ? searchFile.url + "#page=" + (current + 1) : english + "#page=" + p;
+    scope.textContent = searchFile ? viewLabel : layout.value === "en" ? t("原文")
       : p > paper.body_end ? t("附录提要") : translationLabel(paper);
   }
   function jump(index, fraction = 0) {
@@ -1279,7 +1301,7 @@ function renderBilingualReader(paper, reader) {
     remember();
   }
   function remember() {
-    if (!spreads.length) return;
+    if (searchFile || !spreads.length) return;
     try { localStorage.setItem(pageKey, String(spreads[current].page)); } catch { /* optional */ }
   }
   function updatePosition() {
@@ -1300,7 +1322,7 @@ function renderBilingualReader(paper, reader) {
   pane.onscroll = () => { if (!frame) frame = requestAnimationFrame(updatePosition); };
 
   function keydown(event) {
-    if (excerptBoard?.open) return;
+    if (excerptBoard?.open || pdfFinder?.open || event.isComposing) return;
     if (event.key === "Escape") { extra.open = false; return; }
     if (event.altKey || event.metaKey || event.ctrlKey ||
         ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
@@ -1312,6 +1334,16 @@ function renderBilingualReader(paper, reader) {
   function load(url, expected) {
     if (documents.has(url)) return documents.get(url).promise;
     const entry = {};
+    if (searchFile) {
+      entry.promise = Promise.resolve(pdfView.ready).then(async () => {
+        const timeout = setTimeout(() => viewAbort.abort(), ReReadPdfSearch.limits.timeout);
+        try {
+          return await ReReadPdfSearch.openPdf(searchFile, viewAbort.signal, loadPdfJs, undefined, true);
+        } finally { clearTimeout(timeout); }
+      });
+      documents.set(url, entry);
+      return entry.promise;
+    }
     entry.promise = loadPdfJs().then(async (pdfjs) => {
       if (disposed) return;
       entry.task = pdfjs.getDocument({ url, isEvalSupported: false, useSystemFonts: true });
@@ -1332,6 +1364,7 @@ function renderBilingualReader(paper, reader) {
       pending.delete(side);
       job.task?.cancel();
       job.text?.cancel();
+      if (job.highlighted) globalThis.CSS?.highlights?.delete("reread-pdf-hit");
       job.page?.cleanup();
     }
     const canvas = side.querySelector("canvas");
@@ -1347,7 +1380,7 @@ function renderBilingualReader(paper, reader) {
     pending.set(side,job);
     const stale = () => disposed || pending.get(side) !== job;
     const original = side.lang === "en", n = Number(side.dataset.page);
-    const url = original ? english : chinese;
+    const url = searchFile?.url || (original ? english : chinese);
     if (!url && !original) {
       const pair = spreads[n-1];
       side.append(renderRichText(pair.markdown));
@@ -1383,13 +1416,25 @@ function renderBilingualReader(paper, reader) {
         textContentSource: page.streamTextContent(), container: layer, viewport,
       });
       await job.text.render();
+      if (!stale() && pdfView?.hit && n === pdfView.physical) {
+        const ranges = ReReadPdfSearch.rangeInLayer(job.text, pdfView.hit.query);
+        if (ranges.length && globalThis.Highlight && globalThis.CSS?.highlights) {
+          CSS.highlights.set("reread-pdf-hit", new Highlight(...ranges));
+          job.highlighted = true;
+        }
+        if (ranges.length && initialHit && current === n - 1) {
+          initialHit = false;
+          const top = ranges[0].getBoundingClientRect().top - pane.getBoundingClientRect().top;
+          if (top > pane.clientHeight * 0.65) pane.scrollTop += top - pane.clientHeight * 0.3;
+        }
+      }
     } catch (error) {
       if (stale() || side.querySelector("canvas")) return;
       side.removeAttribute("aria-busy");
       const message = node("div", "page-error");
       message.append(node("span","",t("无法加载此页")),
         control("↻ " + t("重试"),"重试",() => { release(side); paint(side); }),
-        link(t(original ? "原文 PDF" : "阅读版 PDF") + " ↗", url + "#page=" + n,"",true));
+        link(t(searchFile ? pdfLabel : original ? "原文 PDF" : "阅读版 PDF") + " ↗", url + "#page=" + n,"",true));
       side.replaceChildren(message);
     }
   }
@@ -1446,7 +1491,7 @@ function renderBilingualReader(paper, reader) {
   function changeLayout() {
     const anchor = spreads[current]?.page;
     book.dataset.layout = layout.value;
-    if (pairedPages.length) {
+    if (!searchFile && pairedPages.length) {
       const fullOriginal = layout.value === "en" && pairedPages.length !== originalCount;
       const rows = fullOriginal
         ? Array.from({length: originalCount}, (_, i) => ({page:i + 1}))
@@ -1464,7 +1509,8 @@ function renderBilingualReader(paper, reader) {
   }
   layout.onchange = changeLayout;
   function setDefaultLayout() {
-    layout.value = mobile.matches ? "zh" : "both";
+    layout.value = searchFile ? (searchFile.kind === "original" ? "en" : "zh") : mobile.matches ? "zh" : "both";
+    layout.hidden = Boolean(searchFile);
     changeLayout();
   }
   setDefaultLayout();
@@ -1483,17 +1529,20 @@ function renderBilingualReader(paper, reader) {
     count.textContent = "/ " + pairs.length;
     for (const [index, pair] of pairs.entries()) {
       const row = node("div", "spread");
-      const size = paper.edition?.sizes?.[pair.page-1];
+      const size = searchFile?.kind === "original" ? null : paper.edition?.sizes?.[pair.page-1];
       if (size) row.style.setProperty("--paper-size", size.join(" / "));
       row.dataset.index = index;
       row.dataset.page = pair.page;
-      const option = node("option","",t("原文页") + " " + pair.page);
+      const pageLabel = searchFile?.kind === "translation" && !searchFile.pages ? "译文页" : "原文页";
+      const option = node("option","",t(pageLabel) + " " + pair.page);
       picker.append(option);
-      for (const [lang, n] of [["en",pair.page], ["zh-CN",index+1]]) {
+      const sides = searchFile ? [[searchFile.kind === "original" ? "en" : "zh-CN", index + 1]] : [["en",pair.page], ["zh-CN",index+1]];
+      for (const [lang, n] of sides) {
         const side = node("section","sheet");
         side.lang = lang;
         side.dataset.page = n;
         side.setAttribute("aria-label", t(lang === "en" ? "原文" : "中文") + " · " + pair.page);
+        if (pdfView?.hit && n === pdfView.physical) side.classList.add("pdf-search-hit-page");
         row.append(side);
       }
       book.append(row);
@@ -1505,7 +1554,17 @@ function renderBilingualReader(paper, reader) {
     jump(closest);
     for (const row of book.children) watching.observe(row);
   }
-  if (paper.edition) {
+  if (searchFile) {
+    load(searchFile.url).then(({doc}) => {
+      if (disposed) return;
+      if (pdfView.physical > doc.numPages) throw new Error();
+      const dims = paper.edition || {width: 612, height: 792};
+      showPairs(Array.from({length: doc.numPages}, (_, index) => ({page: searchFile.pages?.[index] ?? index + 1})), dims);
+    }).catch(() => {
+      if (!disposed) book.append(node("p", "page-error", t("无法加载此页")), download.cloneNode(true));
+    });
+    returnResults?.focus({preventScroll: true});
+  } else if (paper.edition) {
     showPairs(paper.edition.pages.map(page => ({page})), paper.edition);
   } else {
     // Earlier and newly ingested records can still be read before typesetting.
@@ -1520,6 +1579,7 @@ function renderBilingualReader(paper, reader) {
     watching.disconnect();
     sizing.disconnect();
     for (const side of pending.keys()) release(side);
+    viewAbort?.abort();
     for (const entry of documents.values()) entry.task?.destroy().catch(() => {});
     document.removeEventListener("keydown", keydown);
     mobile.removeEventListener("change", setDefaultLayout);
@@ -1565,12 +1625,13 @@ function showRoute() {
     return;
   }
   const excerptRoute = excerptBoard?.route(location.hash);
-  let id, routeSub = "", routePart = "";
+  let id, routeSub = "", routePart = "", routePdf = "";
   try {
     const parts = (excerptRoute?.hash || location.hash).slice(7).split("/");
     id = decodeURIComponent(parts[0]);
     routeSub = parts[1] || "";
     routePart = parts[2] || "";
+    routePdf = parts[3] || "";
   } catch {
     id = "";
   }
@@ -1579,7 +1640,17 @@ function showRoute() {
   const reader = $("reader");
   reader.hidden = false;
   reader.replaceChildren();
-  if (!excerptRoute && paper && hasTranslation(paper) && routeSub === "bilingual") {
+  if (!excerptRoute && paper && routeSub === "bilingual" && /^pdf-(original|translation)$/.test(routePdf) && pdfFinder) {
+    const file = ReReadPdfSearch.fileFor(paper, routePdf.slice(4), location.href, resolvePdfUrl);
+    const physical = ReReadPdfSearch.physicalPage(file, Number(routePart));
+    if (file.status === "pending" && /^[1-9][0-9]*$/.test(routePart) && physical > 0 &&
+        physical <= (file.total ?? ReReadPdfSearch.limits.pages)) {
+      const hit = history.state?.pdfResult && pdfReading?.hit.hash === location.hash ? pdfReading.hit : null;
+      renderBilingualReader(paper, reader, {file, physical, hit, ready: hit && pdfReading.ready});
+      return;
+    }
+  }
+  if (!excerptRoute && paper && hasTranslation(paper) && routeSub === "bilingual" && !routePdf) {
     renderBilingualReader(paper, reader);
     return;
   }
@@ -1618,6 +1689,7 @@ function showRoute() {
   if (paper.origin === "example")
     head.append(node("p", "example-label", t("示例论文")));
   const actions = node("div", "reader-actions");
+  if (pdfFinder) actions.append(pdfSearchButton(paper));
   if (paper.card) actions.append(link(t("阅读短卡"), "#paper/" + paper.id + "/short", "action-secondary"));
   if (hasTranslation(paper))
     actions.append(link(t(paper.has_fulltext_zh ? "双语对照全文 →" : "对照阅读 →"), "#paper/" + paper.id + "/bilingual", "action-bilingual"));
@@ -1807,6 +1879,15 @@ async function init() {
     try { storage = window.localStorage; } catch { /* Storage can be unavailable in private sessions. */ }
     applyLocale(originalData.config.personal ? "zh" : preferredLanguage(location.search, storage));
     setupLibraryUI();
+    if (typeof ReReadPdfSearch !== "undefined") {
+      pdfFinder = ReReadPdfSearch.start({entries: () => data.entries, lang: () => language, loadPdfJs,
+        resolveOriginal: resolvePdfUrl, openHit: (hit, ready) => {
+          pdfReading = {hit, ready, from: location.href, scroll: window.scrollY};
+          history.pushState({pdfResult: true}, "", hit.hash);
+          showRoute();
+        }});
+      $("pdf-search-entry").onclick = () => pdfFinder.show();
+    }
     if (typeof ReReadExcerpts !== "undefined") {
       const shelves = {zh: originalData};
       excerptBoard = ReReadExcerpts.start({data: originalData, lang: () => language,
@@ -1825,7 +1906,7 @@ async function init() {
     $("repo-link").href = data.config.repository_url;
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !event.isComposing && !excerptBoard?.open && !isDesktop() && isSidebarOpen()) {
+      if (event.key === "Escape" && !event.isComposing && !excerptBoard?.open && !pdfFinder?.open && !isDesktop() && isSidebarOpen()) {
         closeSidebar();
         $("sidebar-toggle").focus();
       }
@@ -1897,7 +1978,7 @@ async function init() {
     });
     document.addEventListener("keydown", (event) => {
       if (
-        event.key === "/" && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !$("library-dialog").open && !excerptBoard?.open &&
+        event.key === "/" && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !$("library-dialog").open && !excerptBoard?.open && !pdfFinder?.open &&
         !["INPUT", "TEXTAREA", "SELECT"].includes(
           document.activeElement.tagName,
         )
@@ -1912,6 +1993,9 @@ async function init() {
     });
     // Fragment navigation also sends popstate. Render each route exactly once.
     const restoreView = () => {
+      const returning = pdfReading && !history.state?.pdfResult && location.href === pdfReading.from ? pdfReading : null;
+      if (returning || (pdfReading && pdfReading.hit.hash !== location.hash)) pdfReading = null;
+      if (pdfFinder?.open) pdfFinder.hide();
       const state = new URLSearchParams(location.search);
       const nextLanguage = state.get("lang") === "en" ? "en" : "zh";
       if (!originalData.config.personal && nextLanguage !== language) applyLocale(nextLanguage);
@@ -1923,6 +2007,10 @@ async function init() {
       renderList();
       showRoute();
       if (fromReader && !location.hash) restorePaperLink();
+      if (returning) {
+        pdfFinder.show(undefined, true);
+        requestAnimationFrame(() => window.scrollTo(0, returning.scroll));
+      }
     };
     window.addEventListener("popstate", restoreView);
     renderTopics();

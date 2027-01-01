@@ -197,6 +197,7 @@ function showPersonalCard(paper, reader, part = "", excerptRoute) {
   if (card?.summary) head.append(node("p","lead",card.summary));
   const controls = node("div","reader-actions");
   if (paper.edition) controls.append(link(t("对照阅读 →"),"#paper/" + paper.id + "/bilingual","action-bilingual"));
+  if (pdfFinder) controls.append(pdfSearchButton(paper));
   controls.append(link(t("原文 PDF") + " ↗",resolvePdfUrl(paper),"action-secondary",true));
   if (paper.personal) {
     const label = !card ? (paper.edition ? "生成短卡" : "交给 AI 整理") : !paper.edition ? "补充译稿" : "调整阅读任务";
@@ -267,6 +268,6 @@ function setupLibraryUI() {
   window.addEventListener("drop", e => {
     if (!e.dataTransfer.files.length) return;
     e.preventDefault();
-    if (!dialog.open) paperDialog(e.dataTransfer.files[0]);
+    if (!dialog.open && !pdfFinder?.open) paperDialog(e.dataTransfer.files[0]);
   });
 }

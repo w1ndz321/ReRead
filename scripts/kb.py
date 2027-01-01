@@ -794,7 +794,7 @@ def build(output, root=ROOT):
         raise Invalid("构建目录不能覆盖仓库或论文数据。")
     output.mkdir(parents=True, exist_ok=True)
     assets = ["locale.js", "app.js", "style.css"]
-    for name in ("library-ui.js", "excerpts.js", "excerpts.css"):
+    for name in ("library-ui.js", "excerpts.js", "excerpts.css", "pdf-search.js"):
         if (root / "web" / name).is_file():
             assets.append(name)
     for name in ["index.html", *assets]:

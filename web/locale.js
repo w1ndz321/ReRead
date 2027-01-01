@@ -49,6 +49,8 @@ const englishUI = {
   "查看仓库说明 ↗": "Read the repository guide ↗", "关闭": "Close",
   "搜索论文、作者或标签…": "Search papers, authors or tags…",
   "搜索论文、作者或标签": "Search papers, authors or tags", "主题与分类目录": "Topics and categories",
+  "搜 PDF 原文/译文": "Search PDF text", "返回搜索结果": "Back to search results", "搜索结果": "Results",
+  "译文 PDF": "Translation PDF", "译文页": "Translation p.",
   "搜索范围": "Search in", "标题等": "Title & metadata", "卡片内容": "Card content",
   "查卡片和索引中的文字，不查 PDF 全文。": "Searches cards and reading-list entries, not full PDFs.",
   "搜索结果、方法或卡片线索…": "Search findings, methods or other card details…",

@@ -17,7 +17,7 @@ ORIGIN = "http://reread.invalid"
 SHELF = ORIGIN + "/demo/"
 ASSETS = {
     "index.html": "text/html", "app.js": "text/javascript", "locale.js": "text/javascript",
-    "library-ui.js": "text/javascript", "excerpts.js": "text/javascript", "style.css": "text/css",
+    "library-ui.js": "text/javascript", "excerpts.js": "text/javascript", "pdf-search.js": "text/javascript", "style.css": "text/css",
     "excerpts.css": "text/css",
 }
 QUERY = "3,303 次通过审核"

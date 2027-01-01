@@ -10,7 +10,7 @@ from library import LIMIT, require
 
 ASSETS = {"index.html": "text/html; charset=utf-8", "style.css": "text/css", "excerpts.css": "text/css",
           **{name: "text/javascript; charset=utf-8" for name in
-             ("app.js", "locale.js", "library-ui.js", "excerpts.js", "vendor/pdfjs/build/pdf.min.mjs",
+             ("app.js", "locale.js", "library-ui.js", "excerpts.js", "pdf-search.js", "vendor/pdfjs/build/pdf.min.mjs",
               "vendor/pdfjs/build/pdf.worker.min.mjs")}}
 
 
