@@ -15,7 +15,8 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = "http://reread.invalid"
 ASSETS = {"index.html": "text/html", "app.js": "text/javascript", "locale.js": "text/javascript",
-          "library-ui.js": "text/javascript", "style.css": "text/css", "data.json": "application/json"}
+          "library-ui.js": "text/javascript", "excerpts.js": "text/javascript", "style.css": "text/css",
+          "excerpts.css": "text/css", "data.json": "application/json"}
 QUERY = "3,303 次通过审核"
 RESULT = "#paper/many-ai-analysts/results"
 

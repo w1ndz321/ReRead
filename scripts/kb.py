@@ -794,8 +794,9 @@ def build(output, root=ROOT):
         raise Invalid("构建目录不能覆盖仓库或论文数据。")
     output.mkdir(parents=True, exist_ok=True)
     assets = ["locale.js", "app.js", "style.css"]
-    if (root / "web/library-ui.js").is_file():
-        assets.append("library-ui.js")
+    for name in ("library-ui.js", "excerpts.js", "excerpts.css"):
+        if (root / "web" / name).is_file():
+            assets.append(name)
     for name in ["index.html", *assets]:
         shutil.copyfile(root / "web" / name, output / name)
     if (root / "starter/reread.py").is_file():
@@ -869,10 +870,16 @@ def build(output, root=ROOT):
             shutil.copyfile(folder / "translation.pdf", output / entry["translation_pdf"])
         return entry
 
-    built_papers = [build_entry(p) for p in sorted(papers, key=lambda p: (p["added_at"], p["id"]), reverse=True)]
+    def excerpt_entry(p):
+        entry = build_entry(p)
+        version = [entry, SECTIONS, editions.get(p["id"])]
+        entry["excerpt_revision"] = hashlib.sha256(json.dumps(version, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        return entry
+
+    built_papers = [excerpt_entry(p) for p in sorted(papers, key=lambda p: (p["added_at"], p["id"]), reverse=True)]
     new_refs = unread(manifest, papers)
     write(output / "data.json", {"config": public_config, "papers": built_papers,
-          "briefs": [build_entry(b) for b in short], "reading_lists": manifest,
+          "briefs": [excerpt_entry(b) for b in short], "reading_lists": manifest,
           "sections": SECTIONS, "pending_count": len(new_refs)})
     # Discovery indices are explicitly separate; extraction caches and drafts never enter dist.
     (output / ".nojekyll").touch()

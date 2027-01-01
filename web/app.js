@@ -14,6 +14,7 @@ const typeLabels = {
 };
 let data;
 let originalData;
+let excerptBoard;
 const params = new URLSearchParams(location.search);
 let topic = "";
 let subtopic = "";
@@ -1240,6 +1241,7 @@ function renderBilingualReader(paper, reader) {
   if (!paper.personal && paper.card)
     menu.append(link(t("阅读短卡"), "#paper/" + paper.id + "/short"));
   menu.append(link(paper.personal && !paper.card ? "论文详情" : t("查看卡片"), "#paper/" + paper.id), download);
+  if (excerptBoard) menu.append(excerptBoard.entryButton());
   if (chinese) menu.append(link(t("阅读版 PDF") + " ↗", chinese, "", true));
   if (paper.translation_pdf && paper.edition)
     menu.append(link(t("原译本 PDF") + " ↗", paper.translation_pdf, "", true));
@@ -1298,6 +1300,7 @@ function renderBilingualReader(paper, reader) {
   pane.onscroll = () => { if (!frame) frame = requestAnimationFrame(updatePosition); };
 
   function keydown(event) {
+    if (excerptBoard?.open) return;
     if (event.key === "Escape") { extra.open = false; return; }
     if (event.altKey || event.metaKey || event.ctrlKey ||
         ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName)) return;
@@ -1561,9 +1564,10 @@ function showRoute() {
     document.title = label ? "ReRead · " + label : "ReRead";
     return;
   }
+  const excerptRoute = excerptBoard?.route(location.hash);
   let id, routeSub = "", routePart = "";
   try {
-    const parts = location.hash.slice(7).split("/");
+    const parts = (excerptRoute?.hash || location.hash).slice(7).split("/");
     id = decodeURIComponent(parts[0]);
     routeSub = parts[1] || "";
     routePart = parts[2] || "";
@@ -1575,7 +1579,7 @@ function showRoute() {
   const reader = $("reader");
   reader.hidden = false;
   reader.replaceChildren();
-  if (paper && hasTranslation(paper) && routeSub === "bilingual") {
+  if (!excerptRoute && paper && hasTranslation(paper) && routeSub === "bilingual") {
     renderBilingualReader(paper, reader);
     return;
   }
@@ -1592,11 +1596,12 @@ function showRoute() {
       node("h2", "", t("没有找到这篇论文")),
       node("p", "", t("链接可能已变更，请返回列表查找。")),
     );
+    excerptBoard?.restore(reader, paper, excerptRoute);
     return;
   }
   document.title = paper.title + " · ReRead";
   if (paper.personal || (paper.card && routeSub === "short")) {
-    showPersonalCard(paper, reader, paper.personal ? routeSub : routePart);
+    showPersonalCard(paper, reader, paper.personal ? routeSub : routePart, excerptRoute);
     return;
   }
   const head = node("header", "reader-header");
@@ -1625,15 +1630,17 @@ function showRoute() {
   reader.append(head);
   if (paper.entry_kind === "brief") {
     const note = node("section", "reference-note");
-    note.append(node("h3", "", t("正文要点")), node("p", "", paper.context));
+    const context = node("p", "", paper.context);
+    note.append(node("h3", "", t("正文要点")), context);
     const pages = node("p", "brief-pages", t("原文页码"));
     for (const page of paper.source_pages) {
       pages.append(link(language === "en" ? `p. ${page}` : `第 ${page} 页`,
         paper.source.attachment + "#page=" + page, "", true));
     }
     note.append(pages);
+    excerptBoard?.attach(paper, "brief", "brief", note, context);
     reader.append(note);
-    window.scrollTo(0, 0);
+    if (!excerptBoard?.restore(reader, paper, excerptRoute)) window.scrollTo(0, 0);
     return;
   }
   if (paper.entry_kind === "reference") {
@@ -1643,7 +1650,7 @@ function showRoute() {
     note.append(node("p", "reference-boundary", t("这是根据官方论文页整理的阅读线索，尚未完成全文精读。方法细节、实验结果与适用边界请以原文为准。")));
     note.append(node("p", "author", t("来源核对") + " · " + paper.verified_at));
     reader.append(note);
-    window.scrollTo(0, 0);
+    if (!excerptBoard?.restore(reader, paper, excerptRoute)) window.scrollTo(0, 0);
     return;
   }
   const visibleSections = Object.entries(data.sections).filter(
@@ -1671,7 +1678,8 @@ function showRoute() {
     const section = node("section", "reader-section");
     section.id = key;
     const heading = node("h3", "", title);
-    section.append(heading, renderRichText(paper.sections[key].text));
+    const content = renderRichText(paper.sections[key].text);
+    section.append(heading, content);
     const locations = node("div", "source-locations");
     const seen = new Set();
     for (const evidenceId of paper.sections[key].evidence || []) {
@@ -1684,6 +1692,7 @@ function showRoute() {
       locations.append(link(location.label + " ↗", location.href, "", true));
     }
     if (locations.childElementCount) section.append(locations);
+    excerptBoard?.attach(paper, "detail", key, section, content);
     body.append(section);
     if (key === requestedSection) target = section;
   }
@@ -1710,10 +1719,11 @@ function showRoute() {
       t("收录") + " " + paper.added_at + " · " + t("更新") + " " + paper.updated_at,
     ),
   );
-  focusReaderPart(target);
+  if (!excerptBoard?.restore(reader, paper, excerptRoute)) focusReaderPart(target);
 }
 function applyLocale(nextLanguage) {
   language = nextLanguage;
+  excerptBoard?.updateToolbar();
   data = localizeData(originalData, language);
   document.documentElement.lang = language === "en" ? "en" : "zh-CN";
   for (const el of document.querySelectorAll("[data-i18n]"))
@@ -1797,13 +1807,25 @@ async function init() {
     try { storage = window.localStorage; } catch { /* Storage can be unavailable in private sessions. */ }
     applyLocale(originalData.config.personal ? "zh" : preferredLanguage(location.search, storage));
     setupLibraryUI();
+    if (typeof ReReadExcerpts !== "undefined") {
+      const shelves = {zh: originalData};
+      excerptBoard = ReReadExcerpts.start({data: originalData, lang: () => language,
+        localized: (locale) => shelves[locale] ??= localizeData(originalData, locale),
+        renderRichText, focus: focusReaderPart, navigate: (hash, locale) => {
+          const url = new URL(location.href);
+          url.hash = hash;
+          if (!data.config.personal) url.searchParams.set("lang", locale);
+          history.pushState(null, "", url);
+          restoreView();
+        }});
+    }
     readView(params);
     readSearchControls(params);
     $("language-toggle").onclick = () => changeLanguage(language === "zh" ? "en" : "zh");
     $("repo-link").href = data.config.repository_url;
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !event.isComposing && !isDesktop() && isSidebarOpen()) {
+      if (event.key === "Escape" && !event.isComposing && !excerptBoard?.open && !isDesktop() && isSidebarOpen()) {
         closeSidebar();
         $("sidebar-toggle").focus();
       }
@@ -1875,7 +1897,7 @@ async function init() {
     });
     document.addEventListener("keydown", (event) => {
       if (
-        event.key === "/" && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !$("library-dialog").open &&
+        event.key === "/" && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !$("library-dialog").open && !excerptBoard?.open &&
         !["INPUT", "TEXTAREA", "SELECT"].includes(
           document.activeElement.tagName,
         )
@@ -1889,7 +1911,7 @@ async function init() {
       }
     });
     // Fragment navigation also sends popstate. Render each route exactly once.
-    window.addEventListener("popstate", () => {
+    const restoreView = () => {
       const state = new URLSearchParams(location.search);
       const nextLanguage = state.get("lang") === "en" ? "en" : "zh";
       if (!originalData.config.personal && nextLanguage !== language) applyLocale(nextLanguage);
@@ -1901,7 +1923,8 @@ async function init() {
       renderList();
       showRoute();
       if (fromReader && !location.hash) restorePaperLink();
-    });
+    };
+    window.addEventListener("popstate", restoreView);
     renderTopics();
     renderList();
     showRoute();

@@ -89,6 +89,33 @@ class PersonalLibraryTests(unittest.TestCase):
         subprocess.run(["node", str(ROOT / "tests/content_search.cjs"), "personal", str(self.root / "web")],
                        input=json.dumps(library), text=True, check=True)
 
+    def test_excerpt_scope_and_revision_do_not_cross_installed_libraries(self):
+        first_scope = self.lib.index()["config"]["excerpt_scope"]
+        other = Library(create(self.root.parent / "other", name="我的实验", author="小林"))
+        self.assertRegex(first_scope, r"^[0-9a-f]{64}$")
+        self.assertEqual(first_scope, Library(self.root).index()["config"]["excerpt_scope"])
+        self.assertNotEqual(first_scope, other.index()["config"]["excerpt_scope"])
+        for library in (self.lib, other):
+            for name in ("excerpts.js", "excerpts.css"):
+                self.assertEqual((library.root / "web" / name).read_bytes(), (ROOT / "web" / name).read_bytes())
+            meta, _ = library.add(self.pdf, "example.pdf", pid=self.pid, kind="method")
+            completed = {**card(), "author": "合成整理人", "source_sha256": meta["sha256"]}
+            put(library.folder(self.pid) / "card.json", completed)
+
+        def version(library):
+            return library.index()["papers"][0].get("excerpt_revision")
+
+        first = version(self.lib)
+        self.assertRegex(first, r"^[0-9a-f]{64}$")
+        self.assertEqual(version(self.lib), first)
+        self.assertNotEqual(first, version(other))
+        completed["sections"][0]["text"] += "这是换版测试。"
+        put(self.folder / "card.json", completed)
+        self.assertNotEqual(first, version(self.lib))
+        completed["source_sha256"] = "0" * 64
+        put(self.folder / "card.json", completed)
+        self.assertIsNone(version(self.lib))
+
     def test_public_archive_is_empty_and_complete(self):
         path = self.root.parent / "kit.zip"
         archive(path)
