@@ -2,6 +2,8 @@
 from io import BytesIO
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -72,6 +74,20 @@ class PersonalLibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create(ROOT / "personal")
         self.assertEqual(self.lib.config["name"], "我的实验")
+
+    @unittest.skipUnless(shutil.which("node"), "需要 Node 验证个人短卡内容检索")
+    def test_personal_content_search_from_installed_template(self):
+        self.add(mode="card", kind="method")
+        self.lib.add(self.pdf + b"\n", "Awaiting card.pdf", pid="pending", mode="card")
+        draft = card()
+        draft["sections"][0]["text"] += ' <em data-probe="literal">试验标记</em>'
+        put(self.draft / "card.json", draft)
+        self.lib.finish(self.pid)
+        library = self.lib.index()
+        completed = next(paper for paper in library["papers"] if paper["id"] == self.pid)
+        completed["card"].pop("summary")
+        subprocess.run(["node", str(ROOT / "tests/content_search.cjs"), "personal", str(self.root / "web")],
+                       input=json.dumps(library), text=True, check=True)
 
     def test_public_archive_is_empty_and_complete(self):
         path = self.root.parent / "kit.zip"

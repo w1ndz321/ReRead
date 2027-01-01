@@ -188,13 +188,13 @@ function showEmptyLibrary() {
     action("选择 PDF", () => paperDialog(), "solid"));
 }
 
-function showPersonalCard(paper, reader) {
+function showPersonalCard(paper, reader, part = "") {
   const card = paper.card;
   const head = node("header","reader-header");
   const authors = [...paper.authors, paper.year].filter(Boolean).join(" · ");
   head.append(node("h2","",paper.title));
   if (authors) head.append(node("p","author",authors));
-  if (card) head.append(node("p","lead",card.summary));
+  if (card?.summary) head.append(node("p","lead",card.summary));
   const controls = node("div","reader-actions");
   if (paper.edition) controls.append(link(t("对照阅读 →"),"#paper/" + paper.id + "/bilingual","action-bilingual"));
   controls.append(link(t("原文 PDF") + " ↗",resolvePdfUrl(paper),"action-secondary",true));
@@ -204,10 +204,14 @@ function showPersonalCard(paper, reader) {
   } else controls.append(link(t("精读卡片"), "#paper/" + paper.id, "action-secondary"));
   head.append(controls);
   reader.append(head);
+  let target;
   if (card) {
     const article = node("div","short-card");
-    for (const item of [...card.sections,...card.claims]) {
+    const sections = card.sections || [], claims = card.claims || [];
+    for (const [index, item] of [...sections, ...claims].entries()) {
       const section = node("section","reader-section");
+      const key = index < sections.length ? `section-${index + 1}` : `claim-${index - sections.length + 1}`;
+      if (key === part) target = section;
       section.append(node("h3","",item.heading || item.claim));
       if (item.heading) section.append(renderRichText(item.text));
       else {
@@ -217,7 +221,7 @@ function showPersonalCard(paper, reader) {
         section.append(list);
       }
       const cite = language === "en" ? "Original · p. " + item.page : "原文第 " + item.page + " 页";
-      section.append(paper.edition?.pages.includes(item.page)
+      if (Number.isInteger(item.page) && item.page > 0) section.append(paper.edition?.pages.includes(item.page)
         ? link(cite, "#paper/" + paper.id + "/bilingual/" + item.page, "local-original")
         : link(cite + " ↗",resolvePdfUrl(paper) + "#page=" + item.page,"local-original",true));
       article.append(section);
@@ -225,7 +229,7 @@ function showPersonalCard(paper, reader) {
     if (card.author) article.append(node("p","author","整理人 · " + card.author));
     reader.append(article);
   }
-  window.scrollTo(0,0);
+  focusReaderPart(target);
 }
 
 function setupLibraryUI() {

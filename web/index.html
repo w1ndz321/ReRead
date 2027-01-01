@@ -143,7 +143,9 @@
         </div>
       </aside>
       <main>
-        <section id="library" aria-label="论文列表" data-i18n-aria="论文列表">
+        <p id="library-loading" role="status" class="feedback" hidden>正在读取知识库…</p>
+        <noscript><p class="feedback">启用 JavaScript 后可在此书架检索和阅读论文。</p></noscript>
+        <section id="library" aria-label="论文列表" data-i18n-aria="论文列表" hidden>
           <form id="search-form" class="search" role="search">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="10.7" cy="10.7" r="6.6"></circle>
@@ -158,6 +160,16 @@
               autocomplete="off"
             /><button id="clear-search" type="button" class="clear-search" data-i18n="清空" hidden>清空</button><kbd>/</kbd>
           </form>
+          <div class="search-scope">
+            <div class="search-scope-control">
+              <label for="search-mode" data-i18n="搜索范围">搜索范围</label>
+              <select id="search-mode">
+                <option value="title" data-i18n="标题等">标题等</option>
+                <option value="content" data-i18n="卡片内容">卡片内容</option>
+              </select>
+            </div>
+            <span id="content-search-hint" data-i18n="查卡片和索引中的文字，不查 PDF 全文。" hidden>查卡片和索引中的文字，不查 PDF 全文。</span>
+          </div>
           <nav id="breadcrumb" class="breadcrumb" aria-label="当前位置" data-i18n-aria="当前位置"></nav>
           <section
             id="topic-guide"
@@ -202,7 +214,7 @@
             </details>
           </div>
           <p id="total" aria-live="polite" class="sr-only"></p>
-          <p id="feedback" role="status" class="feedback">正在读取知识库…</p>
+          <p id="feedback" role="status" class="feedback"></p>
           <div id="papers" class="paper-list"></div>
         </section>
         <article id="reader" hidden aria-label="论文详情" data-i18n-aria="论文详情"></article>

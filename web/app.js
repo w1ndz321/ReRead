@@ -20,6 +20,10 @@ let subtopic = "";
 let collection = "";
 let guideOpen = false;
 let savedScroll = 0;
+let savedPaperLink = "";
+let contentIndex;
+let searchQuery = "";
+let searchGraphemes;
 const expandedAxes = new Set();
 const expandedTopics = new Set();
 const DESKTOP_MEDIA = "(min-width: 960px)";
@@ -45,7 +49,8 @@ function link(text, href, className = "", external = false) {
 function updateQuery(push = false, hash = location.hash) {
   const query = new URLSearchParams();
   if (language === "en") query.set("lang", "en");
-  if ($("search").value) query.set("q", $("search").value);
+  if (searchQuery) query.set("q", searchQuery);
+  if ($("search-mode").value === "content") query.set("search", "content");
   if (topic) query.set("topic", topic);
   if (subtopic) query.set("subtopic", subtopic);
   if (collection) query.set("collection", collection);
@@ -55,11 +60,10 @@ function updateQuery(push = false, hash = location.hash) {
   if ($("read-status").value) query.set("status", $("read-status").value);
   else if (!topic && !collection) query.set("status", "all");
   if ($("sort").value !== "added") query.set("sort", $("sort").value);
-  history[push ? "pushState" : "replaceState"](
-    null,
-    "",
-    location.pathname + (query.size ? "?" + query : "") + hash,
-  );
+  const href = location.pathname + (query.size ? "?" + query : "") + hash;
+  if (push || href !== location.pathname + location.search + location.hash) {
+    history[push ? "pushState" : "replaceState"](null, "", href);
+  }
 }
 function readView(state) {
   const original = state.get("topic") || "";
@@ -158,7 +162,7 @@ function selectView(nextTopic = "", nextSubtopic = "", nextCollection = "", stat
     (Object.values(data.config.axes).some((axis) => axis.topic === topic) ||
       Object.values(data.config.subtopics).some((sub) => sub.topic === topic));
   $("filters").open = false;
-  $("search").value = "";
+  setSearchQuery("");
   $("type-filter").value = "";
   $("read-status").value = status;
   if (guideOpen) $("sort").value = "added";
@@ -379,10 +383,141 @@ function titleSearchTerms(value) {
   return value.normalize("NFKC").toLocaleLowerCase()
     .replace(/[\p{P}\p{S}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
 }
-function matchesTitle(paper, terms) {
-  const title = titleSearchTerms([paper.title, paper.title_zh, paper.id, ...(paper.aliases || []),
+function titleSearchText(paper) {
+  return titleSearchTerms([paper.title, paper.title_zh, paper.id, ...(paper.aliases || []),
     ...(paper.authors || []), ...(paper.tags || [])].join(" ")).join(" ");
-  return terms.every((term) => title.includes(term));
+}
+function matchesTitle(paper, terms) {
+  const text = titleSearchText(paper);
+  return terms.every((term) => text.includes(term));
+}
+function buildContentIndex(library) {
+  const index = new Map();
+  const add = (paper, kind) => {
+    if (index.has(paper.id)) return;
+    const fields = [];
+    const field = (value, label, path = "", locale = "zh") => {
+      if (typeof value !== "string" || !value.trim()) return;
+      const text = value.replace(/\s+/g, " ").trim();
+      const normalized = titleSearchTerms(text).join(" ");
+      if (normalized) fields.push({ text, normalized, label, path, locale });
+    };
+    const english = paper.translations?.en;
+    const translated = paper.source?.sha256 && english?.source_sha256 === paper.source.sha256 ? english : null;
+    if (kind === "paper") {
+      for (const key of Object.keys(library.sections || {})) {
+        if (key === "relevance") continue;
+        field(paper.sections?.[key]?.text, key, "/" + key);
+        field(translated?.sections?.[key], key, "/" + key, "en");
+      }
+    }
+    const short = paper.card;
+    const shortPath = library.config.personal ? "" : "/short";
+    short?.sections?.forEach((section, position) => {
+      field([section.heading, section.text].filter(Boolean).join(" — "), "短卡章节", `${shortPath}/section-${position + 1}`, "");
+    });
+    short?.claims?.forEach((claim, position) => {
+      const path = `${shortPath}/claim-${position + 1}`;
+      for (const [key, label] of [["result", "观察结果"], ["claim", "主张"], ["test", "实验与对照"], ["limit", "证据边界"]])
+        field(claim[key], label, path, "");
+    });
+    field(short?.summary, "短卡摘要", shortPath, "");
+    const caption = kind === "reference" ? "文献索引简介" : "论文简介";
+    field(paper.one_liner, caption);
+    field(kind === "paper" ? translated?.one_liner : paper.one_liner_en, caption, "", "en");
+    if (kind !== "paper") {
+      const label = kind === "brief" ? "正文要点" : "文献索引简介";
+      field(paper.context, label);
+      field(paper.context_en, label, "", "en");
+    }
+    const titles = [paper.title, paper.title_zh].filter(Boolean).map(title => titleSearchTerms(title).join(" "));
+    index.set(paper.id, { titles, metadata: titleSearchText(paper), fields });
+  };
+  for (const paper of library.papers) add(paper, "paper");
+  for (const paper of library.briefs || []) add(paper, "brief");
+  for (const paper of library.reading_lists?.references || []) add(paper, "reference");
+  return index;
+}
+function contentSearchHit(entry, terms, phrase, locale) {
+  if (!entry || !terms.length) return null;
+  if (entry.titles.includes(phrase)) return { rank: 0 };
+  if (terms.every(term => entry.metadata.includes(term))) return { rank: 1 };
+  const field = entry.fields.find(item => item.locale === locale && item.normalized.includes(phrase)) ||
+    entry.fields.find(item => item.normalized.includes(phrase)) ||
+    entry.fields.find(item => item.locale === locale && terms.every(term => item.normalized.includes(term))) ||
+    entry.fields.find(item => terms.every(term => item.normalized.includes(term)));
+  return field ? { rank: 2, field } : null;
+}
+function searchSegments(text) {
+  if (typeof Intl.Segmenter !== "function") return null;
+  return (searchGraphemes ??= new Intl.Segmenter(undefined, { granularity: "grapheme" })).segment(text);
+}
+function contentSnippet(field, terms, phrase) {
+  const { text, normalized } = field;
+  if (text.length <= 135) return text;
+  const at = normalized.includes(phrase) ? normalized.indexOf(phrase) :
+    terms.reduce((first, term) => Math.min(first, normalized.indexOf(term)), normalized.length);
+  let low = 0, high = text.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (titleSearchTerms(text.slice(0, middle)).join(" ").length > at) high = middle;
+    else low = middle + 1;
+  }
+  let start = Math.max(0, low - 32);
+  let end = start + 135;
+  const segments = searchSegments(text);
+  const first = segments?.containing(start);
+  if (first && first.index < start) start = first.index + first.segment.length;
+  end = segments?.containing(end)?.index ?? end;
+  return (start ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
+}
+function searchMatchRanges(text, needles) {
+  const searchable = titleSearchTerms(text).join(" ");
+  const visible = [...new Set(needles)].filter(needle => needle && searchable.includes(needle));
+  if (!visible.length) return [];
+  const segments = searchSegments(text);
+  if (!segments) return [];
+  const starts = [], ends = [];
+  let normalized = "";
+  for (const { segment, index } of segments) {
+    const part = segment.normalize("NFKC").toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, " ");
+    if (part === " ") {
+      if (normalized && !normalized.endsWith(" ")) normalized += " ";
+      continue;
+    }
+    if (part.startsWith(" ") || part.endsWith(" ")) return [];
+    starts[normalized.length] = index;
+    normalized += part;
+    ends[normalized.length] = index + segment.length;
+  }
+  if (normalized.trimEnd() !== searchable) return [];
+  const ranges = [];
+  for (const needle of visible) {
+    for (let offset = normalized.indexOf(needle); offset >= 0; offset = normalized.indexOf(needle, offset + 1)) {
+      const start = starts[offset], end = ends[offset + needle.length];
+      if (start === undefined || end === undefined) continue;
+      if ((start === 1 && text.startsWith("…")) || (end === text.length - 1 && text.endsWith("…"))) continue;
+      ranges.push([start, end]);
+    }
+  }
+  ranges.sort((first, second) => first[0] - second[0]);
+  const merged = [];
+  for (const range of ranges) {
+    const previous = merged.at(-1);
+    if (previous && range[0] < previous[1]) previous[1] = Math.max(previous[1], range[1]);
+    else merged.push(range);
+  }
+  return merged;
+}
+function appendSearchExcerpt(element, text, needles) {
+  let cursor = 0;
+  element.append(document.createTextNode(" · "));
+  for (const [start, end] of searchMatchRanges(text, needles)) {
+    if (start > cursor) element.append(document.createTextNode(text.slice(cursor, start)));
+    element.append(node("mark", "", text.slice(start, end)));
+    cursor = end;
+  }
+  if (cursor < text.length) element.append(document.createTextNode(text.slice(cursor)));
 }
 function translationLabel(paper) {
   return t({ body: "正文中译", annotated: "逐页译注", guide: "中文解读" }[paper.edition?.scope || paper.translation_scope] || "全文中译");
@@ -416,27 +551,48 @@ function searchPapers() {
   refreshView(false);
 }
 function renderList() {
-  const terms = titleSearchTerms($("search").value);
+  const query = searchQuery;
+  const contentMode = $("search-mode").value === "content";
+  const searchContent = contentMode && Boolean(query.trim());
+  const terms = titleSearchTerms(query);
+  const phrase = terms.join(" ");
+  const hits = new Map();
+  if (searchContent && terms.length) contentIndex ??= buildContentIndex(originalData);
+  $("content-search-hint").hidden = !contentMode;
+  if (contentMode) $("search").setAttribute("aria-describedby", "content-search-hint");
+  else $("search").removeAttribute("aria-describedby");
+  $("search").placeholder = t(contentMode ? "搜索结果、方法或卡片线索…" : "搜索论文、作者或标签…");
+  $("search").setAttribute("aria-label", t(contentMode ? "搜索卡片内容" : "搜索论文、作者或标签"));
   const type = $("type-filter").value;
   const status = $("read-status").value;
   const scope = data.entries.filter(
     (p) => (!topic || collection || p.topics.includes(topic)) &&
       matchesCategory(p) && (!collection || p.collections.includes(collection)),
   );
-  const matches = scope.filter((p) => matchesTitle(p, terms));
+  const matches = scope.filter((p) => {
+    if (!searchContent) return !terms.length || matchesTitle(p, terms);
+    const hit = contentSearchHit(contentIndex?.get(p.id), terms, phrase, language);
+    if (hit) hits.set(p.id, hit);
+    return Boolean(hit);
+  });
   const filtered = matches.filter((p) => (!type || p.paper_type === type) && matchesStatus(p, status));
   const mode = $("sort").value;
-  filtered.sort((a, b) =>
-    mode === "year"
+  filtered.sort((a, b) => {
+    if (searchContent) {
+      const rankA = hits.get(a.id).rank, rankB = hits.get(b.id).rank;
+      const priority = mode === "added" ? rankA - rankB : Number(rankB === 0) - Number(rankA === 0);
+      if (priority) return priority;
+    }
+    return mode === "year"
       ? b.year - a.year || a.title.localeCompare(b.title)
       : mode === "title"
         ? a.title.localeCompare(b.title)
         : (data.config.personal ? 0 : Number(hasTranslation(b)) - Number(hasTranslation(a))) ||
-          b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id),
-  );
+          b.added_at.localeCompare(a.added_at) || a.id.localeCompare(b.id);
+  });
   $("papers").replaceChildren();
   $("total").textContent = filtered.length + " " + t("篇");
-  $("clear-search").hidden = !$("search").value;
+  $("clear-search").hidden = !query;
   const paired = ["bilingual", "guide", "translated"].includes(status);
   const quick = status === "short" || (status === "card" && data.config.personal);
   $("filters").classList.toggle("filtered", Boolean(type || (status && status !== "bilingual" && !quick) || mode !== "added"));
@@ -456,24 +612,42 @@ function renderList() {
       refreshView();
     };
   }
-  $("feedback").textContent = filtered.length ? "" : t("没有匹配的论文");
-  if (data.config.personal && !data.entries.length) showEmptyLibrary();
+  $("feedback").textContent = filtered.length ? "" : t(searchContent
+    ? "卡片中没有匹配。试试更短的关键词、调整筛选或清空搜索。" : "没有匹配的论文");
+  if (data.config.personal && !data.entries.length && !searchContent) showEmptyLibrary();
   for (const p of filtered) {
-    const direct = hasTranslation(p) && !quick;
-    const path = direct ? "/bilingual" : quick && !p.personal ? "/short" : "";
+    const hit = hits.get(p.id);
+    const direct = !hit && hasTranslation(p) && !quick;
+    const path = !hit && direct ? "/bilingual" : !hit && quick && !p.personal ? "/short" : hit?.field?.path || "";
     const row = link("", "#paper/" + encodeURIComponent(p.id) + path, "paper-row");
     const titles = node("div", "paper-titles");
     const zh = language === "zh" && p.title_zh;
     titles.append(node("h3", "", zh || p.title));
-    if (quick) titles.append(node("p", "card-preview", p.card.summary));
+    if (quick && !hit) titles.append(node("p", "card-preview", p.card.summary));
     else if (zh || p.title_zh) titles.append(node("p", "", zh ? p.title : p.title_zh));
-    const kind = quick ? t(typeLabels[p.card.type || p.paper_type]) :
-      direct ? translationLabel(p) : p.personal ? (p.card ? "阅读卡片" : "待阅读")
-      : t(p.entry_kind === "reference" ? "文献索引 · 待精读" : "精读卡片");
+    if (hit) {
+      const context = node("p", "search-match");
+      const { field } = hit;
+      context.append(node("strong", "", field ? data.sections[field.label] || t(field.label)
+        : t(hit.rank === 0 ? "标题完全匹配" : "书目信息匹配")));
+      if (field) {
+        const excerpt = node("span");
+        if (field.locale) excerpt.lang = field.locale === "en" ? "en" : "zh-CN";
+        appendSearchExcerpt(excerpt, contentSnippet(field, terms, phrase), field.normalized.includes(phrase) ? [phrase] : terms);
+        context.append(excerpt);
+      }
+      titles.append(context);
+    }
+    const kind = quick && !hit ? t(typeLabels[p.card.type || p.paper_type]) :
+      direct ? translationLabel(p) : hit?.field?.path.startsWith("/short") ? t("短卡") : p.personal ? t(p.card ? "阅读卡片" : "待阅读")
+      : t(p.entry_kind === "reference" ? "文献索引 · 待精读" : p.entry_kind === "brief" && hit ? "译文短卡" : "精读卡片");
     const meta = node("div", "row-info");
     meta.append(node("span", "", p.year ? String(p.year) : ""), node("span", direct ? "ready" : "", kind));
     row.append(titles, meta, chevronSvg());
-    row.addEventListener("click", () => { savedScroll = window.scrollY; });
+    row.addEventListener("click", () => {
+      savedScroll = window.scrollY;
+      savedPaperLink = row.getAttribute("href");
+    });
     $("papers").append(row);
   }
   updateQuery();
@@ -1351,6 +1525,26 @@ function renderBilingualReader(paper, reader) {
   };
 }
 
+function focusReaderPart(target) {
+  if (!target) {
+    window.scrollTo(0, 0);
+    return;
+  }
+  target.classList.add("is-highlighted");
+  target.tabIndex = -1;
+  requestAnimationFrame(() => {
+    if (!target.isConnected) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  });
+}
+function restorePaperLink() {
+  if (savedPaperLink) {
+    const row = [...$("papers").children].find(item => item.getAttribute("href") === savedPaperLink);
+    row?.focus({ preventScroll: true });
+  }
+  window.scrollTo(0, savedScroll);
+}
 function showRoute() {
   if (bilingualCleanup) {
     bilingualCleanup();
@@ -1367,11 +1561,12 @@ function showRoute() {
     document.title = label ? "ReRead · " + label : "ReRead";
     return;
   }
-  let id, routeSub = "";
+  let id, routeSub = "", routePart = "";
   try {
     const parts = location.hash.slice(7).split("/");
     id = decodeURIComponent(parts[0]);
     routeSub = parts[1] || "";
+    routePart = parts[2] || "";
   } catch {
     id = "";
   }
@@ -1389,7 +1584,7 @@ function showRoute() {
   back.onclick = () => {
     history.pushState(null, "", location.pathname + location.search);
     showRoute();
-    window.scrollTo(0, savedScroll);
+    restorePaperLink();
   };
   reader.append(back);
   if (!paper) {
@@ -1401,7 +1596,7 @@ function showRoute() {
   }
   document.title = paper.title + " · ReRead";
   if (paper.personal || (paper.card && routeSub === "short")) {
-    showPersonalCard(paper, reader);
+    showPersonalCard(paper, reader, paper.personal ? routeSub : routePart);
     return;
   }
   const head = node("header", "reader-header");
@@ -1452,7 +1647,7 @@ function showRoute() {
     return;
   }
   const visibleSections = Object.entries(data.sections).filter(
-    ([key]) => key !== "relevance",
+    ([key]) => key !== "relevance" && paper.sections?.[key],
   );
   const layout = node("div", "reader-layout");
   const body = node("div", "reader-body");
@@ -1464,12 +1659,14 @@ function showRoute() {
   for (const [key, title] of visibleSections) {
     const a = node("a", "", title);
     a.href = "#paper/" + id + "/" + key;
-    if (location.hash.split("/")[2] === key) a.setAttribute("aria-current", "location");
+    if ((routePart || routeSub) === key) a.setAttribute("aria-current", "location");
     outline.append(a);
   }
   toc.append(outline);
   layout.append(toc, body);
   reader.append(layout);
+  const requestedSection = routePart || routeSub;
+  let target;
   for (const [key, title] of visibleSections) {
     const section = node("section", "reader-section");
     section.id = key;
@@ -1477,8 +1674,9 @@ function showRoute() {
     section.append(heading, renderRichText(paper.sections[key].text));
     const locations = node("div", "source-locations");
     const seen = new Set();
-    for (const evidenceId of paper.sections[key].evidence) {
-      const evidence = paper.evidence.find((item) => item.id === evidenceId);
+    for (const evidenceId of paper.sections[key].evidence || []) {
+      const evidence = paper.evidence?.find((item) => item.id === evidenceId);
+      if (!evidence) continue;
       const locationKey = evidence.page + "/" + evidence.locator;
       if (seen.has(locationKey)) continue;
       seen.add(locationKey);
@@ -1487,6 +1685,7 @@ function showRoute() {
     }
     if (locations.childElementCount) section.append(locations);
     body.append(section);
+    if (key === requestedSection) target = section;
   }
   const related = node("section", "reader-section");
   related.append(node("h3", "", t("相关论文")));
@@ -1511,14 +1710,7 @@ function showRoute() {
       t("收录") + " " + paper.added_at + " · " + t("更新") + " " + paper.updated_at,
     ),
   );
-  const part = location.hash.split("/")[2];
-  if (part)
-    requestAnimationFrame(() => {
-      const target = document.getElementById(part);
-      target?.classList.add("is-highlighted");
-      target?.scrollIntoView({ block: "start" });
-    });
-  else window.scrollTo(0, 0);
+  focusReaderPart(target);
 }
 function applyLocale(nextLanguage) {
   language = nextLanguage;
@@ -1582,9 +1774,22 @@ function changeLanguage(nextLanguage) {
   if (outline && outlineOpen !== undefined) outline.open = outlineOpen;
   requestAnimationFrame(() => window.scrollTo(0, scroll));
 }
+function setSearchQuery(value) {
+  searchQuery = value;
+  $("search").value = value;
+}
+function readSearchControls(state) {
+  setSearchQuery(state.get("q") || "");
+  $("search-mode").value = state.get("search") === "content" ? "content" : "title";
+  $("type-filter").value = state.get("type") || "";
+  $("read-status").value = initialStatus(state);
+  $("sort").value = ["added", "year", "title"].includes(state.get("sort")) ? state.get("sort") : "added";
+}
 async function init() {
-  setupSidebar();
+  const loading = $("library-loading");
+  loading.hidden = false;
   try {
+    setupSidebar();
     const response = await fetch("data.json", { cache: "no-cache" });
     if (!response.ok) throw new Error("HTTP " + response.status);
     originalData = await response.json();
@@ -1593,17 +1798,12 @@ async function init() {
     applyLocale(originalData.config.personal ? "zh" : preferredLanguage(location.search, storage));
     setupLibraryUI();
     readView(params);
-    $("search").value = params.get("q") || "";
-    $("type-filter").value = params.get("type") || "";
-    $("read-status").value = initialStatus(params);
-    $("sort").value = ["added", "year", "title"].includes(params.get("sort"))
-      ? params.get("sort")
-      : "added";
+    readSearchControls(params);
     $("language-toggle").onclick = () => changeLanguage(language === "zh" ? "en" : "zh");
     $("repo-link").href = data.config.repository_url;
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !isDesktop() && isSidebarOpen()) {
+      if (event.key === "Escape" && !event.isComposing && !isDesktop() && isSidebarOpen()) {
         closeSidebar();
         $("sidebar-toggle").focus();
       }
@@ -1612,20 +1812,49 @@ async function init() {
       const toc = $("reader").querySelector(".toc");
       if (toc) toc.open = event.matches;
     });
+    let beforeSearch = null;
+    let composing = false;
+    const search = $("search");
+    const clearSearch = () => {
+      setSearchQuery("");
+      if (beforeSearch) {
+        ({ topic, subtopic, collection, guideOpen } = beforeSearch);
+        $("type-filter").value = beforeSearch.type;
+        $("read-status").value = beforeSearch.status;
+        $("sort").value = beforeSearch.sort;
+      }
+      beforeSearch = null;
+      refreshView(false);
+      search.focus();
+    };
+    const submitSearch = (event) => {
+      if (composing || event?.isComposing) return;
+      const previous = searchQuery;
+      const value = search.value;
+      if (value === previous) return;
+      if (!value) return clearSearch();
+      searchQuery = value;
+      if (!previous) {
+        beforeSearch = { topic, subtopic, collection, guideOpen,
+          type: $("type-filter").value, status: $("read-status").value, sort: $("sort").value };
+      }
+      if (previous && $("search-mode").value === "content") refreshView(false);
+      else searchPapers();
+    };
     $("search-form").onsubmit = (event) => {
       event.preventDefault();
-      searchPapers();
+      submitSearch(event);
     };
-    let beforeSearch = $("read-status").value;
-    $("clear-search").onclick = () => {
-      $("search").value = "";
-      $("read-status").value = beforeSearch;
-      renderTopics();
-      renderList();
-      $("search").focus();
-    };
+    search.addEventListener("compositionstart", () => { composing = true; });
+    search.addEventListener("compositionend", () => { composing = false; submitSearch(); });
+    search.addEventListener("input", submitSearch);
+    $("search-mode").onchange = renderList;
+    $("clear-search").onclick = clearSearch;
     $("reset-filters").onclick = () => {
-      $("search").value = "";
+      if ($("search-mode").value !== "content") {
+        beforeSearch = null;
+        setSearchQuery("");
+      }
       $("type-filter").value = "";
       $("read-status").value = "";
       $("sort").value = "added";
@@ -1635,11 +1864,6 @@ async function init() {
       renderList();
       $("search").focus();
     };
-    $("search").oninput = () => {
-      if (!$("search").value) return $("clear-search").click();
-      if (!new URLSearchParams(location.search).has("q")) beforeSearch = $("read-status").value;
-      searchPapers();
-    };
     $("type-filter").onchange = renderList;
     $("read-status").onchange = () => { renderTopics(); renderList(); };
     $("sort").onchange = renderList;
@@ -1647,11 +1871,11 @@ async function init() {
       if (!$("filters").contains(event.target)) $("filters").open = false;
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") $("filters").open = false;
+      if (event.key === "Escape" && !event.isComposing) $("filters").open = false;
     });
     document.addEventListener("keydown", (event) => {
       if (
-        event.key === "/" && !$("library-dialog").open &&
+        event.key === "/" && !event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey && !$("library-dialog").open &&
         !["INPUT", "TEXTAREA", "SELECT"].includes(
           document.activeElement.tagName,
         )
@@ -1667,23 +1891,23 @@ async function init() {
     // Fragment navigation also sends popstate. Render each route exactly once.
     window.addEventListener("popstate", () => {
       const state = new URLSearchParams(location.search);
-      if (!originalData.config.personal) applyLocale(state.get("lang") === "en" ? "en" : "zh");
-      $("search").value = state.get("q") || "";
+      const nextLanguage = state.get("lang") === "en" ? "en" : "zh";
+      if (!originalData.config.personal && nextLanguage !== language) applyLocale(nextLanguage);
+      if ((state.get("q") || "") !== searchQuery) beforeSearch = null;
+      const fromReader = !$("reader").hidden;
       readView(state);
-      $("type-filter").value = state.get("type") || "";
-      $("read-status").value = initialStatus(state);
-      $("sort").value = ["added", "year", "title"].includes(state.get("sort"))
-        ? state.get("sort")
-        : "added";
+      readSearchControls(state);
       renderTopics();
       renderList();
       showRoute();
+      if (fromReader && !location.hash) restorePaperLink();
     });
     renderTopics();
     renderList();
     showRoute();
+    loading.hidden = true;
   } catch (error) {
-    $("feedback").textContent =
+    loading.textContent =
       t("知识库暂时无法加载。请刷新重试，或在 GitHub 查看卡片。");
     console.error(error);
   }

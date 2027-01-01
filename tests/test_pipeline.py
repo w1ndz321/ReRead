@@ -479,6 +479,13 @@ assert.equal(fields['type-filter'].value,''); assert.equal(fields['read-status']
 """
         subprocess.run(["node", "-e", program, str(kb.ROOT / "web/app.js")], text=True, capture_output=True, check=True)
 
+    @unittest.skipUnless(shutil.which("node"), "需要 Node 验证真实演示库内容检索")
+    def test_demo_content_search_to_evidence(self):
+        output = self.root / "search-dist"
+        kb.build(output, kb.ROOT)
+        subprocess.run(["node", str(kb.ROOT / "tests/content_search.cjs"), "demo", str(output),
+                        str(output / "data.json")], check=True)
+
     @unittest.skipUnless(shutil.which("node"), "需要 Node 验证读者页面筛选逻辑")
     def test_unclassified_entries_remain_reachable(self):
         program = r"""
