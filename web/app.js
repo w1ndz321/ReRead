@@ -1274,8 +1274,8 @@ function renderBilingualReader(paper, reader, pdfView = null) {
     if (!extra.contains(event.target)) extra.open = false;
   };
 
-  let current = 0, zoom = 1, disposed = false, timer, frame, initialHit = true;
-  let spreads = [], pairedPages = [], lastHeight = 0;
+  let current = 0, zoom = 1, disposed = false, timer, frame;
+  let spreads = [], pairedPages = [], lastHeight = 0, searchPosition, hitScroll;
   const pending = new Map(), documents = new Map(), visible = new Set();
   const pageKey = "reread-page-" + paper.id;
   const originalCount = paper.source.page_count;
@@ -1292,11 +1292,28 @@ function renderBilingualReader(paper, reader, pdfView = null) {
     scope.textContent = searchFile ? viewLabel : layout.value === "en" ? t("原文")
       : p > paper.body_end ? t("附录提要") : translationLabel(paper);
   }
+  function trackSearchPosition() {
+    if (!searchFile || !spreads.length) return;
+    const row = book.children[current];
+    searchPosition = {index: current, top: pane.scrollTop, rowTop: row.offsetTop, height: row.offsetHeight};
+  }
+  function followsHit() {
+    return hitScroll !== undefined && pane.scrollTop === hitScroll;
+  }
+  function locateHit(range) {
+    if (!range || !followsHit() || !pane.clientHeight) return;
+    const top = range.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    if (top < 0 || top > pane.clientHeight * 0.65) pane.scrollTop += top - pane.clientHeight * 0.3;
+    hitScroll = pane.scrollTop;
+    trackSearchPosition();
+  }
   function jump(index, fraction = 0) {
     if (index < 0 || index >= spreads.length) return;
     const row = book.children[index];
     current = index;
     pane.scrollTop = row.offsetTop + fraction * row.offsetHeight;
+    hitScroll = pdfView?.hit && index === pdfView.physical - 1 && fraction === 0 ? pane.scrollTop : undefined;
+    trackSearchPosition();
     syncNav();
     remember();
   }
@@ -1318,6 +1335,8 @@ function renderBilingualReader(paper, reader, pdfView = null) {
       syncNav();
       remember();
     }
+    if (!followsHit()) hitScroll = undefined;
+    trackSearchPosition();
   }
   pane.onscroll = () => { if (!frame) frame = requestAnimationFrame(updatePosition); };
 
@@ -1374,7 +1393,12 @@ function renderBilingualReader(paper, reader, pdfView = null) {
   }
   async function paint(side) {
     const width = side.clientWidth;
-    if (disposed || !width || pending.get(side)?.width === width) return;
+    if (disposed || !width) return;
+    const existing = pending.get(side);
+    if (existing?.width === width) {
+      locateHit(existing.hitRange);
+      return;
+    }
     release(side);
     const job = { width };
     pending.set(side,job);
@@ -1391,7 +1415,7 @@ function renderBilingualReader(paper, reader, pdfView = null) {
       const file = await load(url, original ? originalCount : spreads.length);
       if (stale()) return;
       const page = await file.doc.getPage(n);
-      if (stale()) return;
+      if (stale()) { page.cleanup(); return; }
       job.page = page;
       const scale = width / page.getViewport({scale:1}).width;
       const viewport = page.getViewport({scale});
@@ -1422,11 +1446,8 @@ function renderBilingualReader(paper, reader, pdfView = null) {
           CSS.highlights.set("reread-pdf-hit", new Highlight(...ranges));
           job.highlighted = true;
         }
-        if (ranges.length && initialHit && current === n - 1) {
-          initialHit = false;
-          const top = ranges[0].getBoundingClientRect().top - pane.getBoundingClientRect().top;
-          if (top > pane.clientHeight * 0.65) pane.scrollTop += top - pane.clientHeight * 0.3;
-        }
+        job.hitRange = ranges[0];
+        locateHit(job.hitRange);
       }
     } catch (error) {
       if (stale() || side.querySelector("canvas")) return;
@@ -1463,8 +1484,20 @@ function renderBilingualReader(paper, reader, pdfView = null) {
   function resize() {
     const old = lastHeight;
     lastHeight = pageHeight();
-    if (!lastHeight || old === lastHeight) return;
-    if (old && spreads.length) {
+    if (!lastHeight) return;
+    if (searchFile) {
+      const position = searchPosition;
+      const row = position && book.children[position.index];
+      if (row && position.height && (row.offsetTop !== position.rowTop || row.offsetHeight !== position.height)) {
+        if (pane.scrollTop === position.top || followsHit()) {
+          const following = followsHit();
+          pane.scrollTop = row.offsetTop + (position.top - position.rowTop) * row.offsetHeight / position.height;
+          if (following) hitScroll = pane.scrollTop;
+        }
+        trackSearchPosition();
+      }
+    } else if (old === lastHeight) return;
+    else if (old && spreads.length) {
       const gap = parseFloat(getComputedStyle(book).getPropertyValue("--gap"));
       const distance = pane.scrollTop - current * (old + gap);
       pane.scrollTop = book.children[current].offsetTop + distance * lastHeight / old;
@@ -1478,6 +1511,7 @@ function renderBilingualReader(paper, reader, pdfView = null) {
   function changeZoom(nextZoom, keepPosition = true) {
     const row = book.children[current];
     const fraction = row && keepPosition ? (pane.scrollTop - row.offsetTop) / row.offsetHeight : 0;
+    const following = keepPosition && followsHit();
     zoom = Math.max(0.7,Math.min(2.5,Math.round(nextZoom*100)/100));
     reduce.disabled = zoom <= 0.7;
     enlarge.disabled = zoom >= 2.5;
@@ -1486,6 +1520,7 @@ function renderBilingualReader(paper, reader, pdfView = null) {
     lastHeight = pageHeight();
     pane.scrollLeft = 0;
     jump(current,fraction);
+    hitScroll = following ? pane.scrollTop : undefined;
     renderVisible();
   }
   function changeLayout() {
@@ -1509,6 +1544,11 @@ function renderBilingualReader(paper, reader, pdfView = null) {
   }
   layout.onchange = changeLayout;
   function setDefaultLayout() {
+    if (searchFile && book.dataset.layout) {
+      resize();
+      renderVisible();
+      return;
+    }
     layout.value = searchFile ? (searchFile.kind === "original" ? "en" : "zh") : mobile.matches ? "zh" : "both";
     layout.hidden = Boolean(searchFile);
     changeLayout();
@@ -1551,7 +1591,11 @@ function renderBilingualReader(paper, reader, pdfView = null) {
     // On returning from an unpaired appendix, open the nearest available page.
     const closest = pairs.reduce((best, entry, i) =>
       Math.abs(entry.page - wanted) < Math.abs(pairs[best].page - wanted) ? i : best, 0);
-    jump(closest);
+    const position = pdfView?.reading?.position;
+    if (position && position.index < spreads.length) {
+      jump(position.index, position.fraction);
+      hitScroll = position.following ? pane.scrollTop : undefined;
+    } else jump(closest);
     for (const row of book.children) watching.observe(row);
   }
   if (searchFile) {
@@ -1559,6 +1603,8 @@ function renderBilingualReader(paper, reader, pdfView = null) {
       if (disposed) return;
       if (pdfView.physical > doc.numPages) throw new Error();
       const dims = paper.edition || {width: 612, height: 792};
+      const position = pdfView.reading?.position;
+      if (position && position.zoom !== zoom) changeZoom(position.zoom);
       showPairs(Array.from({length: doc.numPages}, (_, index) => ({page: searchFile.pages?.[index] ?? index + 1})), dims);
     }).catch(() => {
       if (!disposed) book.append(node("p", "page-error", t("无法加载此页")), download.cloneNode(true));
@@ -1576,6 +1622,11 @@ function renderBilingualReader(paper, reader, pdfView = null) {
     disposed = true;
     clearTimeout(timer);
     cancelAnimationFrame(frame);
+    if (pdfView?.reading && spreads.length) {
+      updatePosition();
+      const {index, top, rowTop, height} = searchPosition;
+      pdfView.reading.position = {index, fraction: height ? (top - rowTop) / height : 0, zoom, following: followsHit()};
+    }
     watching.disconnect();
     sizing.disconnect();
     for (const side of pending.keys()) release(side);
@@ -1609,6 +1660,8 @@ function restorePaperLink() {
   window.scrollTo(0, savedScroll);
 }
 function showRoute() {
+  const reading = history.state?.pdfResult && pdfReading?.hit.hash === location.hash ? pdfReading : null;
+  pdfReading = reading;
   if (bilingualCleanup) {
     bilingualCleanup();
     bilingualCleanup = null;
@@ -1645,8 +1698,7 @@ function showRoute() {
     const physical = ReReadPdfSearch.physicalPage(file, Number(routePart));
     if (file.status === "pending" && /^[1-9][0-9]*$/.test(routePart) && physical > 0 &&
         physical <= (file.total ?? ReReadPdfSearch.limits.pages)) {
-      const hit = history.state?.pdfResult && pdfReading?.hit.hash === location.hash ? pdfReading.hit : null;
-      renderBilingualReader(paper, reader, {file, physical, hit, ready: hit && pdfReading.ready});
+      renderBilingualReader(paper, reader, {file, physical, hit: reading?.hit ?? null, ready: reading?.ready, reading});
       return;
     }
   }
@@ -1880,12 +1932,21 @@ async function init() {
     applyLocale(originalData.config.personal ? "zh" : preferredLanguage(location.search, storage));
     setupLibraryUI();
     if (typeof ReReadPdfSearch !== "undefined") {
+      const readings = new Map();
+      const readingSession = Math.random().toString(36).slice(2);
+      let nextReading = 0;
       pdfFinder = ReReadPdfSearch.start({entries: () => data.entries, lang: () => language, loadPdfJs,
         resolveOriginal: resolvePdfUrl, openHit: (hit, ready) => {
-          pdfReading = {hit, ready, from: location.href, scroll: window.scrollY};
-          history.pushState({pdfResult: true}, "", hit.hash);
+          const id = `${readingSession}-${++nextReading}`;
+          pdfReading = {hit: {hash: hit.hash, query: hit.query}, ready, from: {
+            url: location.href, key: window.navigation?.currentEntry?.key, result: history.state?.pdfResult,
+          }};
+          readings.set(id, pdfReading);
+          if (readings.size > 32) readings.delete(readings.keys().next().value);
+          history.pushState({pdfResult: id}, "", hit.hash);
           showRoute();
         }});
+      pdfFinder.readingFor = (id) => readings.get(id);
       $("pdf-search-entry").onclick = () => pdfFinder.show();
     }
     if (typeof ReReadExcerpts !== "undefined") {
@@ -1993,8 +2054,10 @@ async function init() {
     });
     // Fragment navigation also sends popstate. Render each route exactly once.
     const restoreView = () => {
-      const returning = pdfReading && !history.state?.pdfResult && location.href === pdfReading.from ? pdfReading : null;
-      if (returning || (pdfReading && pdfReading.hit.hash !== location.hash)) pdfReading = null;
+      const from = pdfReading?.from;
+      const returning = from?.url === location.href && (from.key
+        ? from.key === window.navigation?.currentEntry?.key : from.result === history.state?.pdfResult);
+      pdfReading = pdfFinder?.readingFor(history.state?.pdfResult);
       if (pdfFinder?.open) pdfFinder.hide();
       const state = new URLSearchParams(location.search);
       const nextLanguage = state.get("lang") === "en" ? "en" : "zh";
@@ -2006,11 +2069,8 @@ async function init() {
       renderTopics();
       renderList();
       showRoute();
-      if (fromReader && !location.hash) restorePaperLink();
-      if (returning) {
-        pdfFinder.show(undefined, true);
-        requestAnimationFrame(() => window.scrollTo(0, returning.scroll));
-      }
+      if (returning) pdfFinder.show(undefined, true);
+      else if (fromReader && !location.hash) restorePaperLink();
     };
     window.addEventListener("popstate", restoreView);
     renderTopics();

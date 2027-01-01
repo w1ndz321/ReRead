@@ -7,6 +7,22 @@ const ReReadPdfSearch = (() => {
   const goodPage = (page) => Number.isSafeInteger(page) && page > 0;
   const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+  async function abortable(signal, pending) {
+    let abort;
+    const stopped = new Promise((_, reject) => {
+      abort = () => reject(signal.reason);
+      if (signal.aborted) abort();
+      else signal.addEventListener("abort", abort, {once: true});
+    });
+    try { return await Promise.race([stopped, pending]); }
+    finally { signal.removeEventListener("abort", abort); }
+  }
+
+  function cleanup(action) {
+    try { return Promise.resolve(action()).catch(() => {}); }
+    catch { return Promise.resolve(); }
+  }
+
   function allowedPdf(raw, base, id, kind) {
     if (!/^[a-z0-9-]+$/.test(id) || !raw) return "";
     try {
@@ -45,13 +61,31 @@ const ReReadPdfSearch = (() => {
 
   function normalize(text, track = false) {
     const keys = [], starts = [], ends = [];
-    for (const unit of text.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
-      const key = unit[0].normalize("NFKC").toLowerCase().replace(/[\p{P}\p{Z}\p{C}\s]/gu, "");
+    const units = text.matchAll(/\P{M}\p{M}*|\p{M}+/gu);
+    let next = units.next();
+    while (!next.done) {
+      const unit = next.value;
+      let key = unit[0].normalize("NFKC");
+      let end = unit.index + unit[0].length;
+      next = units.next();
+      while (key.length === 1 && !next.done) {
+        const left = key.charCodeAt(0);
+        const hangulLead = left >= 0x1100 && left <= 0x1112;
+        const hangulLV = left >= 0xac00 && left <= 0xd7a3 && (left - 0xac00) % 28 === 0;
+        if (!hangulLead && !hangulLV) break;
+        const following = next.value[0].normalize("NFKC");
+        const right = following.charCodeAt(0);
+        if (hangulLead ? right < 0x1161 || right > 0x1175 : right < 0x11a8 || right > 0x11c2) break;
+        key = (key + following).normalize("NFKC");
+        end = next.value.index + next.value[0].length;
+        next = units.next();
+      }
+      key = key.toLowerCase().replace(/ς/g, "σ").replace(/[\p{P}\p{Z}\p{C}\s]/gu, "");
       if (!key) continue;
       keys.push(key);
       if (track) for (let offset = 0; offset < key.length; offset++) {
         starts.push(unit.index);
-        ends.push(unit.index + unit[0].length);
+        ends.push(end);
       }
     }
     return {key: keys.join(""), starts, ends};
@@ -64,16 +98,22 @@ const ReReadPdfSearch = (() => {
     return index < 0 ? null : {start: starts[index], end: ends[index + query.length - 1]};
   }
 
+  function codePointBoundary(text, index, direction) {
+    const high = text.charCodeAt(index - 1), low = text.charCodeAt(index);
+    return high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff ? index + direction : index;
+  }
+
   function excerpt(text, range) {
     const boundaries = /[。！？!?；;\n]|\.(?=\s|$)/gu;
-    const before = text.slice(Math.max(0, range.start - 80), range.start);
-    const after = text.slice(range.end, range.end + 100);
+    const before = text.slice(codePointBoundary(text, Math.max(0, range.start - 80), 1), range.start);
+    const after = text.slice(range.end, codePointBoundary(text, range.end + 100, -1));
     const previous = [...before.matchAll(boundaries)].at(-1);
     const next = [...after.matchAll(boundaries)][0];
     const tidy = (part) => part.replace(/\s+/gu, " ");
     const hit = text.slice(range.start, range.end);
     return {before: (range.start > 80 && !previous ? "…" : "") + tidy(before.slice(previous ? previous.index + 1 : 0)).trimStart(),
-      hit: tidy(hit.length > 320 ? hit.slice(0, 160) + "…" + hit.slice(-160) : hit),
+      hit: tidy(hit.length > 320 ? hit.slice(0, codePointBoundary(hit, 160, -1)) + "…" +
+        hit.slice(codePointBoundary(hit, hit.length - 160, 1)) : hit),
       after: tidy(after.slice(0, next ? next.index + 1 : after.length)).trimEnd() +
         (!next && range.end + after.length < text.length ? "…" : "")};
   }
@@ -85,13 +125,14 @@ const ReReadPdfSearch = (() => {
     const reader = response.body.getReader();
     let closed = false;
     try {
+      signal.throwIfAborted();
       const length = Number(response.headers.get("Content-Length"));
       if (length > limits.bytes) throw fail("large");
       const chunks = [];
       let size = 0;
       while (true) {
         signal.throwIfAborted();
-        const {value, done} = await reader.read();
+        const {value, done} = await abortable(signal, reader.read());
         if (done) break;
         size += value.byteLength;
         if (size > limits.bytes) throw fail("large");
@@ -103,31 +144,32 @@ const ReReadPdfSearch = (() => {
       for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
       return bytes;
     } finally {
-      if (!closed) await reader.cancel().catch(() => {});
+      if (!closed) cleanup(() => reader.cancel());
       reader.releaseLock();
     }
   }
 
   async function openPdf(file, signal, loadPdfJs, fetcher = fetch, rendering = false) {
     signal.throwIfAborted();
-    const pdfjs = await loadPdfJs();
+    const pdfjs = await abortable(signal, loadPdfJs());
     signal.throwIfAborted();
-    const bytes = await boundedBytes(file.url, signal, fetcher);
+    const bytes = await abortable(signal, boundedBytes(file.url, signal, fetcher));
     signal.throwIfAborted();
     const task = pdfjs.getDocument({data: bytes, isEvalSupported: false, enableXfa: false,
       useWorkerFetch: false, useWasm: false, verbosity: 0, useSystemFonts: rendering, disableFontFace: !rendering, stopAtErrors: !rendering});
     let closing;
-    const destroy = () => closing ??= task.destroy().catch(() => {});
+    const destroy = () => closing ??= Promise.resolve().then(() => task.destroy()).catch(() => {});
     signal.addEventListener("abort", destroy, {once: true});
     const close = () => { signal.removeEventListener("abort", destroy); return destroy(); };
     try {
-      const doc = await task.promise;
+      const doc = await abortable(signal, task.promise);
       signal.throwIfAborted();
       if (doc.numPages !== file.total && file.total !== null) throw fail("version");
       if (!goodPage(doc.numPages) || doc.numPages > limits.pages) throw fail("large");
       return {pdfjs, doc, close};
     } catch (error) {
-      await close();
+      const closed = close();
+      if (!signal.aborted) await abortable(signal, closed).catch(() => {});
       throw error;
     }
   }
@@ -138,14 +180,14 @@ const ReReadPdfSearch = (() => {
     // PDF.js marks a worker stream closed only when cancel receives an Error.
     // Otherwise queued text chunks can arrive after a jump to a search result.
     let cancelling;
-    const cancel = () => cancelling ??= reader.cancel(new Error("Text scan stopped")).catch(() => {});
+    const cancel = () => cancelling ??= cleanup(() => reader.cancel(new Error("Text scan stopped")));
     signal.addEventListener("abort", cancel, {once: true});
     const parts = [];
     let length = 0;
     try {
       while (true) {
         signal.throwIfAborted();
-        const {value, done} = await reader.read();
+        const {value, done} = await abortable(signal, reader.read());
         if (done) break;
         for (const item of value.items) if (typeof item.str === "string") {
           length += item.str.length + Number(Boolean(item.hasEOL));
@@ -185,22 +227,32 @@ const ReReadPdfSearch = (() => {
       const abort = () => controller.abort(signal.reason);
       signal.addEventListener("abort", abort, {once: true});
       const timed = async (op) => {
+        controller.signal.throwIfAborted();
         const timer = setTimeout(() => controller.abort(fail("unreachable")), limits.timeout);
-        try { return await op(); } finally { clearTimeout(timer); }
+        try { return await abortable(controller.signal, op()); } finally { clearTimeout(timer); }
       };
       let handle;
+      const close = () => {
+        const opened = handle;
+        handle = null;
+        if (opened) return cleanup(() => opened.close());
+      };
       try {
         if (file.total > limits.pages) throw fail("large");
-        handle = await timed(() => load(file, controller.signal));
-        signal.throwIfAborted();
-        file.total = handle.doc.numPages;
+        await timed(async () => {
+          handle = await load(file, controller.signal);
+          if (controller.signal.aborted) close();
+        });
+        controller.signal.throwIfAborted();
+        const {doc} = handle;
+        file.total = doc.numPages;
         update();
         while (file.next <= file.total && tried < limits.perBatch && found < limits.perView && scan.hits.length < limits.hits) {
-          let page;
           try {
             const text = await timed(async () => {
-              page = await handle.doc.getPage(file.next);
-              return pageText(page, controller.signal);
+              const page = await doc.getPage(file.next);
+              try { return await pageText(page, controller.signal); }
+              finally { page.cleanup(); }
             });
             signal.throwIfAborted();
             if (!/[^\s\p{C}]/u.test(text)) file.blank++;
@@ -213,9 +265,9 @@ const ReReadPdfSearch = (() => {
           } catch (error) {
             signal.throwIfAborted();
             if (controller.signal.aborted) throw controller.signal.reason;
-            if (error.code === "pageLimit") file.skipped++;
+            if (error?.code === "pageLimit") file.skipped++;
             else file.failed++;
-          } finally { page?.cleanup(); }
+          }
           file.next++;
           tried++;
           update();
@@ -225,12 +277,14 @@ const ReReadPdfSearch = (() => {
         if (file.next > file.total) file.status = "complete";
       } catch (error) {
         signal.throwIfAborted();
-        const code = controller.signal.aborted ? controller.signal.reason?.code : error.code;
+        const code = controller.signal.aborted ? controller.signal.reason?.code : error?.code;
         file.status = ["version", "large"].includes(code) ? code : "unreachable";
       } finally {
+        const closed = close();
+        if (closed && !controller.signal.aborted) await timed(() => closed).catch(() => {});
         signal.removeEventListener("abort", abort);
-        await handle?.close();
       }
+      signal.throwIfAborted();
       if (file.status !== "pending") scan.cursor++;
       update();
     }
@@ -477,8 +531,8 @@ const ReReadPdfSearch = (() => {
 
     function run(continuing) {
       const raw = input.value.trim();
-      const key = normalize(raw.slice(0, limits.query)).key;
-      if (!key || raw.length > limits.query || key.length > limits.query) {
+      const key = raw.length <= limits.query ? normalize(raw).key : "";
+      if (!key || key.length > limits.query) {
         reset();
         phase = "invalid";
         render();
