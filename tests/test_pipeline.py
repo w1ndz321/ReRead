@@ -202,6 +202,32 @@ class PipelineTests(unittest.TestCase):
         self.assertNotIn("do-not-publish", (dest / "data.json").read_text())
         self.assertEqual({p.name for p in dest.iterdir()}, {"index.html", "locale.js", "app.js", "style.css", "data.json", ".nojekyll"})
 
+    def test_excerpt_assets_and_revisions_follow_card_changes(self):
+        original = self.paper()
+        self.store(original)
+        assets = ("excerpts.js", "excerpts.css")
+        web = self.root / "web"
+        for name in assets:
+            (web / name).write_bytes((kb.ROOT / "web" / name).read_bytes())
+        (web / "index.html").write_text('<link href="excerpts.css"><script src="excerpts.js"></script>', encoding="utf-8")
+        dest = self.root / "dist"
+
+        def build_revision():
+            kb.render_cards(self.root)
+            kb.build(dest, self.root)
+            return kb.read(dest / "data.json")["papers"][0]["excerpt_revision"]
+
+        first = build_revision()
+        self.assertRegex(first, r"^[0-9a-f]{64}$")
+        self.assertEqual(build_revision(), first)
+        for name in assets:
+            self.assertEqual((dest / name).read_bytes(), (web / name).read_bytes())
+            self.assertIn(name + "?v=", (dest / "index.html").read_text(encoding="utf-8"))
+        revised = copy.deepcopy(original)
+        revised["sections"]["results"]["text"] += "这句话只用于验证卡片换版。"
+        self.store(revised)
+        self.assertNotEqual(build_revision(), first)
+
     def reference(self):
         return {"id": "reading-entry", "title": "A source-checked paper", "authors": ["A. Author"],
                 "year": 2024, "paper_type": "method", "source_url": "https://arxiv.org/abs/2401.00002",
@@ -478,6 +504,13 @@ assert.equal(api.getView().refreshed,false);
 assert.equal(fields['type-filter'].value,''); assert.equal(fields['read-status'].value,'');
 """
         subprocess.run(["node", "-e", program, str(kb.ROOT / "web/app.js")], text=True, capture_output=True, check=True)
+
+    @unittest.skipUnless(shutil.which("node"), "需要 Node 验证真实演示库内容检索")
+    def test_demo_content_search_to_evidence(self):
+        output = self.root / "search-dist"
+        kb.build(output, kb.ROOT)
+        subprocess.run(["node", str(kb.ROOT / "tests/content_search.cjs"), "demo", str(output),
+                        str(output / "data.json")], check=True)
 
     @unittest.skipUnless(shutil.which("node"), "需要 Node 验证读者页面筛选逻辑")
     def test_unclassified_entries_remain_reachable(self):

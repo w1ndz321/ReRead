@@ -188,15 +188,16 @@ function showEmptyLibrary() {
     action("选择 PDF", () => paperDialog(), "solid"));
 }
 
-function showPersonalCard(paper, reader) {
+function showPersonalCard(paper, reader, part = "", excerptRoute) {
   const card = paper.card;
   const head = node("header","reader-header");
   const authors = [...paper.authors, paper.year].filter(Boolean).join(" · ");
   head.append(node("h2","",paper.title));
   if (authors) head.append(node("p","author",authors));
-  if (card) head.append(node("p","lead",card.summary));
+  if (card?.summary) head.append(node("p","lead",card.summary));
   const controls = node("div","reader-actions");
   if (paper.edition) controls.append(link(t("对照阅读 →"),"#paper/" + paper.id + "/bilingual","action-bilingual"));
+  if (pdfFinder) controls.append(pdfSearchButton(paper));
   controls.append(link(t("原文 PDF") + " ↗",resolvePdfUrl(paper),"action-secondary",true));
   if (paper.personal) {
     const label = !card ? (paper.edition ? "生成短卡" : "交给 AI 整理") : !paper.edition ? "补充译稿" : "调整阅读任务";
@@ -204,28 +205,32 @@ function showPersonalCard(paper, reader) {
   } else controls.append(link(t("精读卡片"), "#paper/" + paper.id, "action-secondary"));
   head.append(controls);
   reader.append(head);
+  let target;
   if (card) {
     const article = node("div","short-card");
-    for (const item of [...card.sections,...card.claims]) {
+    const sections = card.sections || [], claims = card.claims || [];
+    for (const [index, item] of [...sections, ...claims].entries()) {
       const section = node("section","reader-section");
+      const key = index < sections.length ? `section-${index + 1}` : `claim-${index - sections.length + 1}`;
+      if (key === part) target = section;
       section.append(node("h3","",item.heading || item.claim));
-      if (item.heading) section.append(renderRichText(item.text));
-      else {
-        const list = node("dl", "claim-evidence");
+      const content = item.heading ? renderRichText(item.text) : node("dl", "claim-evidence");
+      if (!item.heading) {
         for (const [k,label] of [["test","实验与对照"],["result","观察结果"],["limit","证据边界"]])
-          list.append(node("dt","",t(label)),node("dd","",item[k]));
-        section.append(list);
+          content.append(node("dt","",t(label)),node("dd","",item[k]));
       }
+      section.append(content);
       const cite = language === "en" ? "Original · p. " + item.page : "原文第 " + item.page + " 页";
-      section.append(paper.edition?.pages.includes(item.page)
+      if (Number.isInteger(item.page) && item.page > 0) section.append(paper.edition?.pages.includes(item.page)
         ? link(cite, "#paper/" + paper.id + "/bilingual/" + item.page, "local-original")
         : link(cite + " ↗",resolvePdfUrl(paper) + "#page=" + item.page,"local-original",true));
+      excerptBoard?.attach(paper, paper.personal ? "personal" : "short", key, section, content);
       article.append(section);
     }
     if (card.author) article.append(node("p","author","整理人 · " + card.author));
     reader.append(article);
   }
-  window.scrollTo(0,0);
+  if (!excerptBoard?.restore(reader, paper, excerptRoute)) focusReaderPart(target);
 }
 
 function setupLibraryUI() {
@@ -263,6 +268,6 @@ function setupLibraryUI() {
   window.addEventListener("drop", e => {
     if (!e.dataTransfer.files.length) return;
     e.preventDefault();
-    if (!dialog.open) paperDialog(e.dataTransfer.files[0]);
+    if (!dialog.open && !pdfFinder?.open) paperDialog(e.dataTransfer.files[0]);
   });
 }

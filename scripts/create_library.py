@@ -18,7 +18,8 @@ TEMPLATE = (
     "prompts/discovery.md", "prompts/translation.md",
     "vendor/katex/katex.min.js", "vendor/katex/LICENSE",
 )
-WEB = ("index.html", "app.js", "library-ui.js", "locale.js", "style.css", "vendor/pdfjs/LICENSE",
+WEB = ("index.html", "app.js", "library-ui.js", "locale.js", "style.css", "excerpts.js", "excerpts.css", "pdf-search.js",
+       "vendor/pdfjs/LICENSE",
        "vendor/pdfjs/build/pdf.min.mjs", "vendor/pdfjs/build/pdf.worker.min.mjs")
 
 

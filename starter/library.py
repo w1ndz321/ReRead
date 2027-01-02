@@ -251,7 +251,10 @@ class Library:
         return [folder / k for k in outputs]
 
     def index(self):
-        config = {"personal": True, **{key: self.config[key] for key in ("name","author","default_mode")},
+        root_stat = self.root.stat()
+        identity = [str(self.root), root_stat.st_dev, root_stat.st_ino, getattr(root_stat, "st_birthtime", None)]
+        scope = digest(json.dumps(identity).encode())
+        config = {"personal": True, "excerpt_scope": scope, **{key: self.config[key] for key in ("name","author","default_mode")},
                   "research_topic": self.config["name"], "repository_url": "", "topics": {}, "subtopics": {},
                   "collections": {}, "axes": {}, "topic_aliases": {}, "subtopic_aliases": {}, "topic_guides": {}}
         papers = []
@@ -263,6 +266,7 @@ class Library:
                      "mode": meta["mode"], "topics": [], "collections": [], "subtopics": [], "related": [],
                      "source": {"attachment": f"papers/{pid}/paper.pdf", "page_count": meta["pages"],
                                 "sha256": meta["sha256"], "format": "pdf"}}
+            card = tr = None
             if (folder / "card.json").is_file():
                 card = read(folder / "card.json")
                 entry["card"] = {"summary": card["summary"], "author": card["author"]}
@@ -275,6 +279,12 @@ class Library:
                                     "sizes": [p["size"] for p in tr["pages"]]}
                 entry["edition"]["width"], entry["edition"]["height"] = entry["edition"]["sizes"][0]
                 entry["has_fulltext_zh"] = True
+            if card and card.get("source_sha256") == meta["sha256"] and (not tr or tr.get("source_sha256") == meta["sha256"]):
+                paths = [folder / "paper.pdf"] + ([folder / "zh.pdf"] if tr else [])
+                if all(path.is_file() and not path.is_symlink() for path in paths):
+                    stamps = [(part.st_size, part.st_mtime_ns) for part in (path.stat() for path in paths)]
+                    version = [scope, entry, stamps, tr["pdf_sha256"] if tr else None]
+                    entry["excerpt_revision"] = digest(json.dumps(version, ensure_ascii=False, sort_keys=True).encode())
             papers.append(entry)
         return {"config": config, "papers": papers, "sections": {}}
 
