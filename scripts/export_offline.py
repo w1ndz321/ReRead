@@ -103,16 +103,25 @@ def clean_config(raw):
 
 
 @contextmanager
-def open_directory(base, parts):
+def open_directory(base, parts, *, excluded=None):
     fd = os.dup(base) if base is not None else os.open(os.sep, DIRECTORY)
     try:
         for part in parts:
             next_fd = os.open(part, DIRECTORY, dir_fd=fd)
             os.close(fd)
             fd = next_fd
+            if excluded is not None:
+                info = os.fstat(fd)
+                if (info.st_dev, info.st_ino) == excluded:
+                    raise ExportError("请将 ZIP 输出到构建目录之外。")
         yield fd
     finally:
         os.close(fd)
+
+
+def regular_file(info):
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise ExportError("产物必须是普通文件，不能是链接或特殊文件。")
 
 
 class Dist:
@@ -127,11 +136,14 @@ class Dist:
             raise ExportError("产物路径格式无效。")
         try:
             with open_directory(self.fd, parts[:-1]) as parent:
+                before = os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)
+                regular_file(before)
                 file_fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
                 with os.fdopen(file_fd, "rb") as stream:
                     info = os.fstat(stream.fileno())
-                    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-                        raise ExportError("产物必须是普通文件，不能是链接或特殊文件。")
+                    regular_file(info)
+                    if (before.st_dev, before.st_ino) != (info.st_dev, info.st_ino):
+                        raise ExportError("产物在读取前被替换；请使用稳定的构建目录。")
                     yield stream, info
         except FileNotFoundError:
             raise
@@ -179,11 +191,11 @@ class Dist:
         except FileNotFoundError:
             return False
 
-    def json(self, name, limit, *, optional=False):
+    def json(self, name, limit, *, optional=False, object_pairs_hook=None):
         data = self.read(name, limit, optional=optional)
         if data is None:
             return None
-        value = json.loads(data.decode("utf-8"), parse_constant=reject_constant)
+        value = json.loads(data.decode("utf-8"), parse_constant=reject_constant, object_pairs_hook=object_pairs_hook)
         if not isinstance(value, dict):
             raise ExportError("索引或翻译映射格式无效。")
         return value
@@ -248,24 +260,27 @@ class Edition:
                 return label
             if not re.fullmatch(rf"(?:figures|assets|translations)/{re.escape(paper_id)}/{COMPONENT}", target):
                 return label
-            if target not in self.images_by_path:
-                asset = None
-                if re.search(r"\.(png|jpe?g|gif|webp)$", target, re.I):
-                    data = self.dist.read(target, 2 * MIB, optional=True)
-                    media = raster_type(target, data) if data is not None else None
-                    if media:
-                        asset = str(len(self.images))
-                        self.images[asset] = f"data:{media};base64,{base64.b64encode(data).decode('ascii')}"
-                self.images_by_path[target] = asset
-                if asset is None:
-                    self.missing += 1
-            asset = self.images_by_path[target]
+            asset = self.image(target)
             return f"![{label}](offline-image:{asset})" if asset is not None else label
 
         text = clean_text(value)
         if len(text) > 256 * 1024:
             raise ExportError("单段卡片或译文超过 256 Ki 字符限制。")
         return MARKDOWN_LINK.sub(replace, text)
+
+    def image(self, target):
+        if target not in self.images_by_path:
+            asset = None
+            if re.search(r"\.(png|jpe?g|gif|webp)$", target, re.I):
+                data = self.dist.read(target, 2 * MIB, optional=True)
+                media = raster_type(target, data) if data is not None else None
+                if media:
+                    asset = str(len(self.images))
+                    self.images[asset] = f"data:{media};base64,{base64.b64encode(data).decode('ascii')}"
+            self.images_by_path[target] = asset
+            if asset is None:
+                self.missing += 1
+        return self.images_by_path[target]
 
     def entries(self, rows, fields, *, references=False):
         result = []
@@ -405,9 +420,9 @@ def between(text, left, right, replacement):
     return text[:begin] + replacement + text[end:]
 
 
-def verified_runtime(dist):
+def verified_runtime(dist, *, excerpts=True):
     runtime = {name: (ROOT / "web" / name).read_bytes() for name in RUNTIME}
-    for name in OPTIONAL_OFFLINE_RUNTIME:
+    for name in (OPTIONAL_OFFLINE_RUNTIME if excerpts else ()):
         source = ROOT / "web" / name
         if not source.is_file():
             continue
@@ -516,7 +531,7 @@ function offlinePdfResultNotice() {
   return notice;
 }
 function offlineMappedPage(pages, wanted) {
-  return pages?.findIndex(page => page.range[0] <= wanted && wanted <= page.range[1]) ?? -1;
+  return Array.isArray(pages) ? pages.findIndex(page => page.range[0] <= wanted && wanted <= page.range[1]) : -1;
 }
 function offlineHasResultTranslation(paper, anchor, result) {
   if (!/^[1-9][0-9]{0,5}$/.test(anchor)) return false;
@@ -679,7 +694,7 @@ def adapt_reader(runtime):
     return '"use strict";\n' + runtime["locale.js"] + "\n" + excerpts + "\n" + ADAPTER + "\nfunction showPersonalCard(" + short + "\n" + app
 
 
-def fallback(pack, language):
+def fallback(pack, language, *, selection=False):
     libraries = pack["library"]
     verified = set(pack["pdfs"])
     seen = set()
@@ -719,6 +734,9 @@ def fallback(pack, language):
                  "Enable JavaScript to search and read cards and translations. Only titles, summaries, and attached local PDFs are listed here. "
                  "Your browser may download the PDF or open it in a new tab, leaving this page open. "
                  "You can also copy the relative path below the link and find the file in the folder containing this offline entry.")
+    if selection:
+        help_text = ("此选读包不含 PDF。启用 JavaScript 后可搜索和阅读选中的卡片与文本译文。" if language == "zh" else
+                     "This selection contains no PDFs. Enable JavaScript to search and read the selected cards and text translations.")
     return f'<noscript><section class="offline-fallback"><p class="feedback">{help_text}</p><ul>{"".join(entries)}</ul></section></noscript>'
 
 
@@ -731,20 +749,35 @@ def csp_hash(text):
     return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii") + "'"
 
 
-def make_html(runtime, pack, language):
+def make_html(runtime, pack, language, *, selection=False):
     script = adapt_reader(runtime)
+    if selection:
+        script = once(script, '    try { storage = window.localStorage; } catch { /* Storage can be unavailable in private sessions. */ }\n', '')
+        script = once(script, '  try { window.localStorage.setItem("paper-atlas-language", language); } catch { /* Language switching also works without storage. */ }\n', '')
+        script = once(script, '  return ["topic", "subtopic", "collection", "q", "type"].some((key) => state.has(key)) ? "" : "bilingual";',
+                      '  return "";')
+        script = once(script, '离线入口不联动原文；此条目没有本地原文附件。', '选读包不含任何 PDF；原文页码仅作定位参考。')
+        script = once(script, 'Original-page sync is unavailable offline; this entry has no local original attachment.',
+                      'This selection contains no PDFs. Original page numbers are for reference only.')
     script = once(script, 'preferredLanguage(location.search, storage)',
                   f'preferredLanguage(location.search, storage, "{language}")')
     script = once(script, 'function preferredLanguage(search, storage)', 'function preferredLanguage(search, storage, fallback)')
     script = once(script, 'return storage.getItem("paper-atlas-language") === "en" ? "en" : "zh";',
                   'const saved = storage.getItem("paper-atlas-language");\n    return saved === "en" || saved === "zh" ? saved : fallback;')
     script = once(script, '  } catch {\n    return "zh";\n  }', '  } catch {\n    return fallback;\n  }')
+    if selection:
+        script = once(script, 'const saved = storage.getItem("paper-atlas-language");',
+                      'const saved = storage?.getItem("paper-atlas-language");')
+        script = once(script, 'const nextLanguage = state.get("lang") === "en" ? "en" : "zh";',
+                      f'const nextLanguage = preferredLanguage(location.search, undefined, "{language}");')
     style = runtime["style.css"] + runtime.get("excerpts.css", "") + OFFLINE_STYLE
     if re.search(r'</script\b|<!--', script, re.I) or re.search(r'</style\b', style, re.I):
         raise ExportError("内置脚本或样式含不安全的嵌入边界。")
     policy = (f"default-src 'none'; script-src {csp_hash(script)}; style-src {csp_hash(style)}; img-src data:; "
               "base-uri 'none'; form-action 'none'; object-src 'none'; connect-src 'none'; script-src-attr 'none'")
     index = runtime["index.html"]
+    if selection:
+        index = once(index, '    <link rel="stylesheet" href="excerpts.css" />\n', '')
     index = once(index, '    <meta charset="utf-8" />',
                  f'    <meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="{escape(policy, quote=False)}" />')
     if language == "en":
@@ -752,21 +785,22 @@ def make_html(runtime, pack, language):
     index = once(index, '    <link rel="stylesheet" href="style.css" />', f'    <style>{style}</style>')
     index = once(index, 'class="brand" href="./"', 'class="brand" href="offline.html"')
     index = between(index, '        <a\n          id="repo-link"', '      </div>\n    </header>', '')
-    index = between(index, '        <noscript>', '\n        <section id="library"', '        ' + fallback(pack, language))
+    index = between(index, '        <noscript>', '\n        <section id="library"',
+                    '        ' + fallback(pack, language, selection=selection))
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
     return between(index, '    <script src="locale.js"', '  </body>',
                    f'    <!--\n{license_text}--><script type="application/json" id="offline-data">{script_data(pack)}</script>\n'
                    f'    <script>{script}</script>\n')
 
 
-def publish(fd, value):
+def publish(fd, value, *, name="offline.html"):
     scratch = f"offline-{uuid4().hex}.tmp"
     mode = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
     temp_fd = os.open(scratch, mode, 0o600, dir_fd=fd)
     try:
         with os.fdopen(temp_fd, "wb") as stream:
             stream.write(value)
-        os.link(scratch, "offline.html", src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+        os.link(scratch, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
     finally:
         os.unlink(scratch, dir_fd=fd)
 
